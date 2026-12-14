@@ -1,0 +1,90 @@
+Paróquias: 72
+Capelas: 161
+
+Capelas sem paróquia identificada (8):
+Capela Santa Filomena – Mirassol | atendimento="" | paroco="Padre Jeová Bezerra da Silva"
+Capela Nossa Senhora do Perpétuo Socorro – José Bonifácio | atendimento="" | paroco="Padre Mauro Ziat Pereira"
+Capela Nossa Senhora de Fátima – José Bonifácio | atendimento="" | paroco="Padre Mauro Ziat Pereira"
+Capela Nossa Senhora do Rosário – José Bonifácio | atendimento="" | paroco="Padre Sander Marcos de Freitas Vieira"
+Capela Santa Inês – São José do Rio Preto | atendimento="" | paroco="Frei Júlio Fabiano Rodrigues, OSA"
+Capela Nossa Senhora do Carmo – São José do Rio Preto | atendimento="" | paroco="Frei Júlio Fabiano Rodrigues, OSA"
+Capela Nossa Senhora de Fátima e Pastorinhos – São José do Rio Preto | atendimento="" | paroco="Padre Ernesto Pedro de Oliveira Rosa"
+Capela União Fraterna – São José do Rio Preto | atendimento="" | paroco=""
+
+Sem forania (0):
+
+Sem endereço (74):
+capela: Capela Nossa Senhora Aparecida – Mirassol
+capela: Capela São Judas Tadeu – Mirassol
+capela: Capela São Bernardo – Mirassol
+capela: Capela São Sebastião – Mirassol
+capela: Capela Santa Filomena – Mirassol
+capela: Capela São Judas Tadeu – Mirassol
+capela: Capela São Vicente de Paulo – Mirassol
+capela: Capela Santa Rita de Cássia – Mirassol
+capela: Capela Beata Madre Assunta Marchetti – Mirassol
+capela: Capela Nossa Senhora Aparecida – Mirassol
+capela: Capela Santo Antônio – Poloni
+capela: Capela Nossa Senhora do Perpétuo Socorro e Reis Magos – Poloni
+capela: Capela Dom Bosco – Monte Aprazível
+capela: Capela Santo Antônio – Monte Aprazível
+capela: Capela Nossa Senhora Aparecida – Monte Aprazível
+capela: Capela Santa Bárbara – Monte Aprazível
+capela: Capela Nossa Senhora das Dores – Monte Aprazível
+capela: Capela São José – Monte Aprazível
+capela: Capela São João Batista – Monte Aprazível
+capela: Capela Nossa Senhora de Fátima – Monte Aprazível
+capela: Capela Sagrado Coração de Jesus – Monte Aprazível
+capela: Capela Nossa Senhora das Graças – Monte Aprazível
+capela: Capela Santos Reis – Monte Aprazível
+capela: Capela Nossa Senhora Aparecida – Monte Aprazível
+capela: Capela Santa Inês – Ipiguá
+capela: Capela Nossa Senhora Aparecida – Ipiguá
+capela: Capela Nossa Senhora Aparecida – Altair
+capela: Capela Senhor Bom Jesus – Palestina
+capela: Capela Santa Filomena – Palestina
+capela: Capela Santo Antônio – Palestina
+capela: Capela Nossa Senhora Aparecida – Palestina
+capela: Capela São Francisco de Assis – Onda Verde
+capela: Capela Santuário Senhor Bom Jesus dos Castores – Onda Verde
+capela: Capela Santa Rosa de Lima – Onda Verde
+capela: Capela Nossa Senhora Aparecida – Onda Verde
+capela: Capela Santo Antônio – Onda Verde
+capela: Capela Nossa Senhora Aparecida – Icém
+capela: Capela Nossa Senhora Aparecida – Icém
+capela: Capela São Peregrino – José Bonifácio
+capela: Capela Nossa Senhora do Perpétuo Socorro – José Bonifácio
+capela: Capela Nossa Senhora Aparecida – José Bonifácio
+capela: Capela Nossa Senhora de Fátima – José Bonifácio
+capela: Capela Nossa Senhora do Rosário – José Bonifácio
+capela: Capela Santa Rita – José Bonifácio
+capela: Capela Santo Antônio – Potirendaba
+capela: Capela São José – Potirendaba
+capela: Capela Nossa Senhora Aparecida – Potirendaba
+capela: Capela São João Batista – Potirendaba
+capela: Capela São Luiz Gonzaga – Potirendaba
+capela: Capela Nossa Senhora Aparecida – Potirendaba
+capela: Capela Nossa Senhora Aparecida – Potirendaba
+capela: Capela São José Operário – Potirendaba
+capela: Capela Santo Antônio – Potirendaba
+capela: Capela Nossa Senhora do Rosário – Potirendaba
+capela: Capela Nossa Senhora Aparecida – Potirendaba
+capela: Capela Santa Inês – São José do Rio Preto
+capela: Capela Nossa Senhora do Carmo – São José do Rio Preto
+capela: Capela São Lucas – São José do Rio Preto
+capela: Capela Nossa Senhora da Divina Providência – São José do Rio Preto
+capela: Capela Nossa Senhora do Desterro e São Brás – São José do Rio Preto
+capela: Capela São Pedro Pio – Engenheiro Schmitt
+capela: Capela Santa Catarina de Alexandria – Engenheiro Schmitt
+capela: Capela Nossa Senhora de Fátima – Engenheiro Schmitt
+capela: Capela São Miguel Arcanjo – São José do Rio Preto
+capela: Capela São José – São José do Rio Preto
+capela: Capela Santa Isabel da Hungria e São Francisco – São José do Rio Preto
+capela: Capela São Judas e Santos Reis – São José do Rio Preto
+capela: Capela Santa Rita de Cássia – São José do Rio Preto
+capela: Capela Nossa Senhora de Fátima e Pastorinhos – São José do Rio Preto
+capela: Capela São Paulo – São José do Rio Preto
+capela: Capela Nossa Senhora Aparecida – São José do Rio Preto
+capela: Capela Nossa Senhora da Esperança – São José do Rio Preto
+capela: Capela Sagrada Família – São José do Rio Preto
+capela: Capela União Fraterna – São José do Rio Preto

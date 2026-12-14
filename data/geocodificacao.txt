@@ -1,0 +1,44 @@
+143 com coordenada (23 aproximadas), 16 com endereço mas sem coordenada
+
+Sem coordenada:
+Paróquia Nossa Senhora do Santíssimo Sacramento Mont Serrat – São José do Rio Preto | Rua José Nogueira Carvalho, nº 295 – Vila Maceno São José do Rio Preto-SP – 15.060-100
+Paróquia São Mateus – São José do Rio Preto | Rua Sadalla Abrão Zainum, nº 70 – Residêncial Dom Lafayette Libâno São José do Rio Preto-SP – 15.046-100
+Capela São Cristovão – Neves Paulista | Avenida Rio Branco, nº 195- Bairo Saulo Alves Neves Paulista-SP – 15.120-021
+Capela Nossa Senhora Aparecida – Jaci | Rua Miguel Oskiano, s/n – Pirajá Jaci-SP – 15.155-000
+Capela Santo Expedito – Jaci | Avenida Anibal Escócio Carvalho, s/n – Emanuela Jaci-SP – 15.155-000
+Capela São Tarcísio – Guapiaçu | Monte Castelo Guapiaçu-SP – 15.110-000
+Capela São João Batista – Guapiaçu | Boiadeira Guapiaçu-SP – 15.110-000
+Capela Nossa Senhora de Fátima – Bady Bassitt | Estrada Vicinal Bady Bassitt / Nova Aliança Bady Bassitt-SP – 15.115-520
+Capela Frei Galvão e Santa Luzia – Cedral | Rua Aparecida Batista Marques Pavan, nº 83 – Estância Botoluzzo Cedral-SP – 15.895-000
+Capela Santo Antônio – Nova Aliança | Perobas Jaci-SP – 15.157-899
+Capela Santo Expedito e Santa Isabel de Portugal – Nova Aliança | Agrovila Nova Aliança-SP – 15.210-000
+Capela Santo Antônio – Nova Aliança | Monte Belo Nova Aliança-SP – 15.210-000
+Capela São Miguel Arcanjo – São José do Rio Preto | Rua Alfredo Cunha, nº 254 – Conj. Habitacional São José Rio Preto São José do Rio Preto-SP – 15.052-170
+Capela Santa Dulce dos Pobres – São José do Rio Preto | Avenida Esmeraldo Carolino, nº 1486 – Parque Residencial Solidariedade São José do Rio Preto-SP – 15.051-656
+Capela Nossa Senhora dos Pobres – São José do Rio Preto | Rua Manoel Caparroz Lopes, nº 785 – Jardim Caparroz São José do Rio Preto-SP – 15.050-410
+Capela Nossa Senhora dos Remédios – São José do Rio Preto | Avenida Augusto Bufulin, nº 790 – Jardim Nunes São José do Rio Preto-SP – 15.046-800
+
+Aproximadas (centro do bairro/cidade):
+Paróquia Santo Antônio de Pádua – Mirassol | Rua Frei Justino D'Giorgio, 2451 – São Francisco Mirassol / SP
+Paróquia Nossa Senhora do Carmo – Mirassol | Praça Dr. José Sicard, S/N – São José Mirassol /SP
+Paróquia São Benedito – Jaci | Praça Dom Lafayete, s/n – Centro Jaci-SP – 15.155-000
+Paróquia Santo Antônio de Pádua – Poloni | Rua Rui Barbosa, nº 245 – Centro Poloni-SP – 15.160-000
+Paróquia Senhor Bom Jesus – Monte Aprazível | Praça Cônego Laurentino Alvarez, 79 – Centro Monte Aprazível / SP
+Paróquia Nossa Senhora Aparecida – Neves Paulista | Rua 21 de Abril, nº 399 – Centro Neves Paulista-SP – 15.120-049
+Paróquia São Sebastião – Altair | Rua Dois, 290 – Centro Altair / SP
+Paróquia São João Batista – José Bonifácio | Praça Marechal Deodoro da Fonseca, nº 161 – Centro José Bonifácio-SP – 15.200-013
+Paróquia São Luiz de Gonzaga – Cedral | Praça São Luiz Gonzaga, nº 247 – Centro Cedral-SP – 15.895-015
+Paróquia Nossa Senhora Aparecida – Nova Aliança | Praça Padre João Nolte, s/n – Centro Nova Aliança-SP – 15.210-017
+Paróquia Imaculada Conceição de Nossa Senhora – São José do Rio Preto | Avenida Pedro Álvares Cabral, s/n – Parque Estoril São José do Rio Preto-SP – 15.085-235
+Paróquia Nossa Senhora de Czestochowa – São José do Rio Preto | Rua Cézar Pudim, nº 1111 – Jardim João Paulo II São José do Rio Preto-SP – 15.051-010
+Paróquia Santo Antônio de Pádua – São José do Rio Preto | Rua Natalina Cais da Silva, 141 – Bairro Jardim Santo Antônio São José do Rio Preto / SP
+Paróquia Santa Terezinha do Menino Jesus – São José do Rio Preto | Praça Santa Terezinha, nº 566 – Bairro Vila Esplanada São José do Rio Preto-SP – 15.030-545
+Capela Santo André – Ubarana | Improjim Ubarana-SP
+Capela Nossa Senhora Aparecida – José Bonifácio | Avenida José Salin, nº 252-372 – Santa Maria José Bonifácio-SP – 15.204-764
+Capela Nossa Senhora do Perpértuo Socorro – Bady Bassitt | Estrada Leonildo Barufi, nº 1961 – Jardim Mônaco Bady Bassitt-SP – 15.115-520
+Capela Nossa Senhora Aparecida – Bady Bassitt | Avenida Manoel de Freitas Assunção Filho, s/n – Nova Bady Bady Bassitt-SP – 15.115-234
+Capela Santa Isabel – Uchôa | Rua Benjamim Constant, nº 824 – Santa Isabel Uchoa-SP – 15.890-000
+Capela São Carlos Borromeu – São José do Rio Preto | Estrada Boiadeira de Acesso, nº 275 – Estância São Carlos São José do Rio Preto-SP – 15.053-860
+Capela São Francisco de Assis – São José do Rio Preto | Estrada Municipal Pr. José Perozin, nº 355 – Jardim Felicidade São José do Rio Preto-SP – 15.056-015
+Capela Nossa Senhora de Lourdes – São José do Rio Preto | Rodovia Décio Custódio da Silva – SP 427 – Km 14 São José do Rio Preto-SP
+Capela Nossa Senhora Desatadora dos Nós – São José do Rio Preto | Rua Batalha dos Guararapes, nº 220 – Solo Sagrado São José do Rio Preto-SP – 15.044-640

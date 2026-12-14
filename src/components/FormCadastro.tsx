@@ -1,0 +1,487 @@
+'use client';
+
+import { useMemo, useState } from 'react';
+import { Check, ChevronDown, Copy, Loader2, MapPin, Plus, Radio, Search, Trash2 } from 'lucide-react';
+import { BLOCOS, NOME_DIA, NOME_EVENTO, dataCurta, type Dia, type Evento } from '@/lib/config';
+import type { ParoquiaComCapelas } from '@/lib/dados';
+import type { DadosEnvio, Local, Missa } from '@/lib/tipos';
+import { normalizar } from '@/lib/util';
+
+type MissaForm = Missa & { k: string };
+type LocalForm = {
+  k: string;
+  local_id: number | null;
+  tipo: 'paroquia' | 'capela';
+  nome: string;
+  endereco: string;
+  missas: MissaForm[];
+  aberto: boolean;
+};
+
+let seq = 0;
+const novaChave = () => `k${++seq}`;
+const missaVazia = (evento: Evento, dia: Dia): MissaForm => ({
+  k: novaChave(),
+  evento,
+  dia,
+  hora: '',
+  transmitida: false,
+  link_transmissao: '',
+  observacao: '',
+});
+
+function montarLocais(p: ParoquiaComCapelas, versao: DadosEnvio, todos: Local[]): LocalForm[] {
+  const base: LocalForm[] = [p, ...p.capelas].map((l) => ({
+    k: novaChave(),
+    local_id: l.id,
+    tipo: l.tipo,
+    nome: l.nome,
+    endereco: l.endereco,
+    missas: [],
+    aberto: l.id === p.id,
+  }));
+  for (const lv of versao.locais) {
+    let alvo = lv.local_id ? base.find((b) => b.local_id === lv.local_id) : undefined;
+    if (!alvo) {
+      const existente = lv.local_id ? todos.find((t) => t.id === lv.local_id) : undefined;
+      alvo = {
+        k: novaChave(),
+        local_id: lv.local_id,
+        tipo: existente?.tipo ?? 'capela',
+        nome: lv.nome,
+        endereco: lv.endereco,
+        missas: [],
+        aberto: false,
+      };
+      base.push(alvo);
+    }
+    if (lv.endereco) alvo.endereco = lv.endereco;
+    alvo.missas = lv.missas.map((m) => ({ ...m, k: novaChave() }));
+    alvo.aberto = true;
+  }
+  return base;
+}
+
+export default function FormCadastro({ paroquias, capelasSemVinculo }: { paroquias: ParoquiaComCapelas[]; capelasSemVinculo: Local[] }) {
+  const [busca, setBusca] = useState('');
+  const [paroquia, setParoquia] = useState<ParoquiaComCapelas | null>(null);
+  const [carregando, setCarregando] = useState(false);
+  const [aviso, setAviso] = useState<string | null>(null);
+  const [locais, setLocais] = useState<LocalForm[]>([]);
+  const [responsavel, setResponsavel] = useState('');
+  const [contato, setContato] = useState('');
+  const [obsGeral, setObsGeral] = useState('');
+  const [site, setSite] = useState(''); // armadilha para robôs
+  const [enviando, setEnviando] = useState(false);
+  const [erro, setErro] = useState<string | null>(null);
+  const [enviado, setEnviado] = useState(false);
+  const [novoLocal, setNovoLocal] = useState('');
+  const [novoNome, setNovoNome] = useState('');
+
+  const todosLocais = useMemo(() => [...paroquias.flatMap((p) => [p, ...p.capelas]), ...capelasSemVinculo], [paroquias, capelasSemVinculo]);
+
+  const filtradas = useMemo(() => {
+    const t = normalizar(busca.trim());
+    if (!t) return paroquias;
+    return paroquias.filter((p) => t.split(/\s+/).every((x) => normalizar(`${p.nome} ${p.cidade} ${p.forania ?? ''}`).includes(x)));
+  }, [busca, paroquias]);
+
+  async function escolher(p: ParoquiaComCapelas) {
+    setParoquia(p);
+    setCarregando(true);
+    setErro(null);
+    setAviso(null);
+    setEnviado(false);
+    try {
+      const r = await fetch(`/api/cadastro/${p.id}`, { cache: 'no-store' });
+      const v = await r.json();
+      setLocais(montarLocais(p, v.dados ?? { locais: [] }, todosLocais));
+      setObsGeral(v.observacao_geral ?? '');
+      if (v.origem !== 'vazio') {
+        const quando = v.enviado_em ? new Date(v.enviado_em).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' }) : '';
+        setAviso(
+          v.origem === 'pendente'
+            ? `Esta paróquia já enviou horários${quando ? ` em ${quando}` : ''}, que ainda aguardam aprovação. O formulário foi preenchido com eles: altere o que precisar e envie de novo.`
+            : `Os horários abaixo já estão publicados. Altere o que precisar e envie de novo; as mudanças passam por nova aprovação.`,
+        );
+      }
+    } catch {
+      setLocais(montarLocais(p, { locais: [] }, todosLocais));
+    } finally {
+      setCarregando(false);
+    }
+    setTimeout(() => document.getElementById('locais')?.scrollIntoView({ behavior: 'smooth' }), 50);
+  }
+
+  const atualizarLocal = (k: string, f: (l: LocalForm) => LocalForm) => setLocais((ls) => ls.map((l) => (l.k === k ? f(l) : l)));
+  const atualizarMissa = (lk: string, mk: string, campos: Partial<Missa>) =>
+    atualizarLocal(lk, (l) => ({ ...l, missas: l.missas.map((m) => (m.k === mk ? { ...m, ...campos } : m)) }));
+
+  function copiarNatalParaAnoNovo(lk: string) {
+    atualizarLocal(lk, (l) => {
+      const natal = l.missas.filter((m) => m.evento === 'natal' && m.hora);
+      const semAnoNovo = l.missas.filter((m) => m.evento !== 'ano_novo');
+      return {
+        ...l,
+        missas: [...semAnoNovo, ...natal.map((m) => ({ ...m, k: novaChave(), evento: 'ano_novo' as const, observacao: '' }))],
+      };
+    });
+  }
+
+  function adicionarLocal() {
+    if (!paroquia) return;
+    if (novoLocal === 'outro') {
+      if (novoNome.trim().length < 3) return;
+      setLocais((ls) => [
+        ...ls,
+        { k: novaChave(), local_id: null, tipo: 'capela', nome: novoNome.trim(), endereco: '', missas: [missaVazia('natal', 'vespera')], aberto: true },
+      ]);
+    } else {
+      const c = capelasSemVinculo.find((x) => x.id === Number(novoLocal));
+      if (!c) return;
+      setLocais((ls) => [
+        ...ls,
+        { k: novaChave(), local_id: c.id, tipo: 'capela', nome: c.nome, endereco: c.endereco, missas: [missaVazia('natal', 'vespera')], aberto: true },
+      ]);
+    }
+    setNovoLocal('');
+    setNovoNome('');
+  }
+
+  const capelasDisponiveis = capelasSemVinculo
+    .filter((c) => !locais.some((l) => l.local_id === c.id))
+    .sort((a, b) => Number(b.cidade === paroquia?.cidade) - Number(a.cidade === paroquia?.cidade) || a.nome.localeCompare(b.nome, 'pt-BR'));
+
+  async function enviar(e: React.FormEvent) {
+    e.preventDefault();
+    if (!paroquia) return;
+    setErro(null);
+    const semHora = locais.some((l) => l.missas.some((m) => !m.hora));
+    if (semHora) return setErro('Há horários sem a hora preenchida. Preencha ou remova.');
+    const total = locais.reduce((n, l) => n + l.missas.length, 0);
+    if (!total) return setErro('Informe pelo menos um horário de missa.');
+    const semLink = locais.some((l) => l.missas.some((m) => m.link_transmissao && !/^https?:\/\//i.test(m.link_transmissao)));
+    if (semLink) return setErro('Os links de transmissão devem começar com http:// ou https://');
+
+    setEnviando(true);
+    try {
+      const r = await fetch('/api/cadastro', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          paroquia_id: paroquia.id,
+          responsavel,
+          contato,
+          observacao_geral: obsGeral,
+          site,
+          dados: {
+            locais: locais.map((l) => ({
+              local_id: l.local_id,
+              nome: l.nome,
+              endereco: l.endereco.trim(),
+              missas: l.missas
+                .map(({ k, ...m }) => ({ ...m, link_transmissao: m.transmitida ? m.link_transmissao.trim() : '', observacao: m.observacao.trim() }))
+                .sort((a, b) => `${a.evento}${a.dia}${a.hora}`.localeCompare(`${b.evento}${b.dia}${b.hora}`)),
+            })),
+          },
+        }),
+      });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(j.erro || 'Não foi possível enviar.');
+      setEnviado(true);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    } catch (err) {
+      setErro(err instanceof Error ? err.message : 'Não foi possível enviar.');
+    } finally {
+      setEnviando(false);
+    }
+  }
+
+  if (enviado && paroquia) {
+    return (
+      <div className="vidro mt-8 rounded-2xl p-8 text-center">
+        <div className="mx-auto grid h-14 w-14 place-items-center rounded-full bg-pinho-500">
+          <Check className="h-7 w-7" />
+        </div>
+        <h2 className="mt-4 font-serif text-2xl">Horários enviados!</h2>
+        <p className="mt-2 text-slate-300">
+          Recebemos os horários da <strong>{paroquia.nome}</strong>. Eles serão publicados depois da conferência. Se precisar corrigir
+          algo, envie de novo a qualquer momento.
+        </p>
+        <div className="mt-6 flex flex-wrap justify-center gap-3">
+          <button className="btn btn-sec" onClick={() => escolher(paroquia)}>
+            Corrigir este envio
+          </button>
+          <button
+            className="btn btn-ouro"
+            onClick={() => {
+              setParoquia(null);
+              setEnviado(false);
+              setLocais([]);
+              setBusca('');
+            }}
+          >
+            Cadastrar outra paróquia
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <form onSubmit={enviar} className="mt-8 space-y-6">
+      {/* 1. Paróquia */}
+      <section className="vidro rounded-2xl p-5 sm:p-6">
+        <h2 className="flex items-center gap-2 font-serif text-xl">
+          <span className="grid h-7 w-7 place-items-center rounded-full bg-ouro-500 text-sm font-bold text-noite-950">1</span>
+          Paróquia
+        </h2>
+        {paroquia ? (
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-ouro-500/40 bg-ouro-500/10 p-4">
+            <div>
+              <p className="font-semibold">{paroquia.nome}</p>
+              <p className="text-sm text-slate-400">
+                {paroquia.cidade} · Forania {paroquia.forania}
+              </p>
+            </div>
+            <button type="button" className="btn btn-sec" onClick={() => setParoquia(null)}>
+              Trocar
+            </button>
+          </div>
+        ) : (
+          <>
+            <label className="relative mt-4 block">
+              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+              <input
+                className="campo pl-9"
+                placeholder="Digite o nome da paróquia ou da cidade"
+                value={busca}
+                onChange={(e) => setBusca(e.target.value)}
+                autoFocus
+              />
+            </label>
+            <ul className="mt-3 max-h-80 divide-y divide-white/5 overflow-y-auto rounded-xl border border-white/10">
+              {filtradas.map((p) => (
+                <li key={p.id}>
+                  <button type="button" className="w-full px-4 py-3 text-left hover:bg-white/5" onClick={() => escolher(p)}>
+                    <span className="font-medium">{p.nome}</span>
+                    <span className="block text-xs text-slate-400">
+                      {p.cidade} · Forania {p.forania} · {p.capelas.length} {p.capelas.length === 1 ? 'capela' : 'capelas'}
+                    </span>
+                  </button>
+                </li>
+              ))}
+              {!filtradas.length && <li className="px-4 py-3 text-sm text-slate-400">Nenhuma paróquia encontrada.</li>}
+            </ul>
+          </>
+        )}
+      </section>
+
+      {paroquia && carregando && (
+        <div className="flex items-center justify-center gap-2 py-10 text-slate-400">
+          <Loader2 className="h-5 w-5 animate-spin" /> Carregando…
+        </div>
+      )}
+
+      {paroquia && !carregando && (
+        <>
+          {/* 2. Horários */}
+          <section id="locais" className="space-y-4">
+            <h2 className="flex items-center gap-2 font-serif text-xl">
+              <span className="grid h-7 w-7 place-items-center rounded-full bg-ouro-500 text-sm font-bold text-noite-950">2</span>
+              Horários das missas
+            </h2>
+            {aviso && <p className="rounded-xl border border-sky-400/30 bg-sky-400/10 p-4 text-sm text-sky-100">{aviso}</p>}
+            <p className="text-sm text-slate-400">
+              Abra cada local que terá missa e adicione os horários. Locais sem horário não aparecem no site.
+            </p>
+
+            {locais.map((l) => (
+              <div key={l.k} className="vidro overflow-hidden rounded-2xl">
+                <button
+                  type="button"
+                  className="flex w-full items-center gap-3 p-4 text-left sm:p-5"
+                  onClick={() => atualizarLocal(l.k, (x) => ({ ...x, aberto: !x.aberto }))}
+                >
+                  <span
+                    className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${l.tipo === 'paroquia' ? 'bg-ouro-500/15 text-ouro-300' : 'bg-slate-400/15 text-slate-300'}`}
+                  >
+                    {l.tipo === 'paroquia' ? 'Matriz' : l.local_id ? 'Capela' : 'Novo local'}
+                  </span>
+                  <span className="flex-1 font-semibold">{l.nome}</span>
+                  {l.missas.length > 0 && (
+                    <span className="text-xs text-ouro-300">
+                      {l.missas.length} {l.missas.length === 1 ? 'horário' : 'horários'}
+                    </span>
+                  )}
+                  <ChevronDown className={`h-5 w-5 text-slate-400 transition ${l.aberto ? 'rotate-180' : ''}`} />
+                </button>
+
+                {l.aberto && (
+                  <div className="space-y-5 border-t border-white/10 p-4 sm:p-5">
+                    <label className="block">
+                      <span className="mb-1 flex items-center gap-1 text-xs font-medium text-slate-400">
+                        <MapPin className="h-3.5 w-3.5" /> Endereço {!l.endereco && <em className="text-ouro-300">(informe para aparecer no mapa)</em>}
+                      </span>
+                      <input
+                        className="campo"
+                        placeholder="Rua, número – bairro"
+                        value={l.endereco}
+                        maxLength={300}
+                        onChange={(e) => atualizarLocal(l.k, (x) => ({ ...x, endereco: e.target.value }))}
+                      />
+                    </label>
+
+                    {(['natal', 'ano_novo'] as const).map((ev) => (
+                      <div key={ev} className={`rounded-xl border p-4 ${ev === 'natal' ? 'border-vinho-500/30 bg-vinho-500/5' : 'border-sky-400/30 bg-sky-400/5'}`}>
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <h3 className="font-serif text-lg">{NOME_EVENTO[ev]}</h3>
+                          {ev === 'ano_novo' && l.missas.some((m) => m.evento === 'natal' && m.hora) && (
+                            <button type="button" className="text-xs text-sky-300 hover:underline" onClick={() => copiarNatalParaAnoNovo(l.k)}>
+                              <Copy className="mr-1 inline h-3.5 w-3.5" />
+                              Usar os mesmos horários do Natal
+                            </button>
+                          )}
+                        </div>
+                        <div className="mt-3 grid gap-4 md:grid-cols-2">
+                          {BLOCOS.filter((b) => b.evento === ev).map(({ dia }) => {
+                            const ms = l.missas.filter((m) => m.evento === ev && m.dia === dia);
+                            return (
+                              <div key={dia}>
+                                <p className="text-sm font-medium">
+                                  {NOME_DIA[ev][dia]} <span className="text-slate-400">· {dataCurta(ev, dia)}</span>
+                                </p>
+                                <div className="mt-2 space-y-3">
+                                  {ms.map((m) => (
+                                    <div key={m.k} className="rounded-xl border border-white/10 bg-noite-950/40 p-3">
+                                      <div className="flex items-center gap-2">
+                                        <input
+                                          type="time"
+                                          required
+                                          className="campo w-32"
+                                          value={m.hora}
+                                          onChange={(e) => atualizarMissa(l.k, m.k, { hora: e.target.value })}
+                                          aria-label="Horário"
+                                        />
+                                        <label className="flex cursor-pointer items-center gap-2 text-sm">
+                                          <input
+                                            type="checkbox"
+                                            className="h-4 w-4 accent-[#e3b04b]"
+                                            checked={m.transmitida}
+                                            onChange={(e) => atualizarMissa(l.k, m.k, { transmitida: e.target.checked })}
+                                          />
+                                          <Radio className="h-4 w-4 text-pink-300" /> Transmitida
+                                        </label>
+                                        <button
+                                          type="button"
+                                          className="ml-auto rounded-lg p-2 text-slate-400 hover:bg-white/5 hover:text-red-300"
+                                          onClick={() => atualizarLocal(l.k, (x) => ({ ...x, missas: x.missas.filter((y) => y.k !== m.k) }))}
+                                          aria-label="Remover horário"
+                                        >
+                                          <Trash2 className="h-4 w-4" />
+                                        </button>
+                                      </div>
+                                      {m.transmitida && (
+                                        <input
+                                          className="campo mt-2"
+                                          type="url"
+                                          placeholder="Link da transmissão (YouTube, Facebook, Instagram…)"
+                                          value={m.link_transmissao}
+                                          maxLength={500}
+                                          onChange={(e) => atualizarMissa(l.k, m.k, { link_transmissao: e.target.value })}
+                                        />
+                                      )}
+                                      <input
+                                        className="campo mt-2"
+                                        placeholder="Observação (ex.: Missa do Galo, com coral, cantata, procissão…)"
+                                        value={m.observacao}
+                                        maxLength={500}
+                                        onChange={(e) => atualizarMissa(l.k, m.k, { observacao: e.target.value })}
+                                      />
+                                    </div>
+                                  ))}
+                                  <button
+                                    type="button"
+                                    className="btn btn-sec w-full border-dashed"
+                                    onClick={() => atualizarLocal(l.k, (x) => ({ ...x, missas: [...x.missas, missaVazia(ev, dia)] }))}
+                                  >
+                                    <Plus className="h-4 w-4" /> Adicionar horário
+                                  </button>
+                                </div>
+                              </div>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    ))}
+
+                    {l.local_id === null && (
+                      <button
+                        type="button"
+                        className="text-sm text-red-300 hover:underline"
+                        onClick={() => setLocais((ls) => ls.filter((x) => x.k !== l.k))}
+                      >
+                        Remover este local
+                      </button>
+                    )}
+                  </div>
+                )}
+              </div>
+            ))}
+
+            {/* adicionar local que não está na lista */}
+            <div className="vidro rounded-2xl p-4 sm:p-5">
+              <p className="text-sm font-medium">Falta alguma capela ou local de celebração?</p>
+              <div className="mt-3 flex flex-col gap-2 sm:flex-row">
+                <select className="campo sm:flex-1" value={novoLocal} onChange={(e) => setNovoLocal(e.target.value)}>
+                  <option value="">Escolha…</option>
+                  {capelasDisponiveis.map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.nome} – {c.cidade}
+                    </option>
+                  ))}
+                  <option value="outro">Outro local (digitar o nome)</option>
+                </select>
+                {novoLocal === 'outro' && (
+                  <input className="campo sm:flex-1" placeholder="Nome do local" value={novoNome} maxLength={200} onChange={(e) => setNovoNome(e.target.value)} />
+                )}
+                <button type="button" className="btn btn-sec" onClick={adicionarLocal} disabled={!novoLocal || (novoLocal === 'outro' && novoNome.trim().length < 3)}>
+                  <Plus className="h-4 w-4" /> Adicionar
+                </button>
+              </div>
+            </div>
+          </section>
+
+          {/* 3. Responsável */}
+          <section className="vidro space-y-4 rounded-2xl p-5 sm:p-6">
+            <h2 className="flex items-center gap-2 font-serif text-xl">
+              <span className="grid h-7 w-7 place-items-center rounded-full bg-ouro-500 text-sm font-bold text-noite-950">3</span>
+              Quem está enviando
+            </h2>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <label className="block">
+                <span className="mb-1 block text-xs font-medium text-slate-400">Nome do responsável *</span>
+                <input className="campo" required minLength={3} maxLength={120} value={responsavel} onChange={(e) => setResponsavel(e.target.value)} />
+              </label>
+              <label className="block">
+                <span className="mb-1 block text-xs font-medium text-slate-400">Telefone/WhatsApp ou e-mail *</span>
+                <input className="campo" required minLength={8} maxLength={120} value={contato} onChange={(e) => setContato(e.target.value)} />
+              </label>
+            </div>
+            <label className="block">
+              <span className="mb-1 block text-xs font-medium text-slate-400">Observações gerais (não aparecem no site)</span>
+              <textarea className="campo min-h-24" maxLength={1500} value={obsGeral} onChange={(e) => setObsGeral(e.target.value)} />
+            </label>
+            {/* campo invisível: pessoas não veem, robôs preenchem */}
+            <input type="text" name="site" tabIndex={-1} autoComplete="off" className="hidden" value={site} onChange={(e) => setSite(e.target.value)} aria-hidden="true" />
+
+            {erro && <p className="rounded-xl border border-red-400/30 bg-red-500/10 p-3 text-sm text-red-200">{erro}</p>}
+            <button type="submit" className="btn btn-ouro w-full py-3 text-base" disabled={enviando}>
+              {enviando ? <Loader2 className="h-5 w-5 animate-spin" /> : <Check className="h-5 w-5" />} Enviar horários
+            </button>
+          </section>
+        </>
+      )}
+    </form>
+  );
+}

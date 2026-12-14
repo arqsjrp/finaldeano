@@ -1,0 +1,160 @@
+@import 'tailwindcss';
+
+@theme {
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-serif: var(--font-fraunces), ui-serif, Georgia, serif;
+
+  --color-noite-950: #060d1f;
+  --color-noite-900: #0b1630;
+  --color-noite-800: #12224a;
+  --color-noite-700: #1b3166;
+  --color-ouro-300: #f6dc96;
+  --color-ouro-400: #efc865;
+  --color-ouro-500: #e3b04b;
+  --color-ouro-600: #c48f2c;
+  --color-vinho-500: #c0392b;
+  --color-vinho-600: #9e2a22;
+  --color-pinho-500: #1f7a55;
+  --color-pinho-600: #17603f;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  @apply bg-noite-950 text-slate-100 antialiased;
+}
+
+/* Céu estrelado discreto no topo */
+.ceu {
+  background:
+    radial-gradient(1200px 500px at 70% -10%, rgba(227, 176, 75, 0.22), transparent 60%),
+    radial-gradient(900px 400px at 10% 0%, rgba(27, 49, 102, 0.9), transparent 70%),
+    linear-gradient(180deg, #0b1630 0%, #060d1f 100%);
+}
+.ceu-ano-novo {
+  background:
+    radial-gradient(900px 420px at 80% -10%, rgba(236, 72, 153, 0.22), transparent 60%),
+    radial-gradient(900px 420px at 20% -10%, rgba(56, 189, 248, 0.22), transparent 60%),
+    radial-gradient(700px 300px at 50% 10%, rgba(227, 176, 75, 0.2), transparent 70%),
+    linear-gradient(180deg, #0b1630 0%, #060d1f 100%);
+}
+
+.estrelas {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image:
+    radial-gradient(1.5px 1.5px at 20px 30px, #fff, transparent),
+    radial-gradient(1px 1px at 120px 80px, #fff, transparent),
+    radial-gradient(1.5px 1.5px at 200px 20px, #f6dc96, transparent),
+    radial-gradient(1px 1px at 280px 120px, #fff, transparent),
+    radial-gradient(1px 1px at 340px 60px, #fff, transparent);
+  background-size: 360px 160px;
+  opacity: 0.45;
+  animation: cintilar 6s ease-in-out infinite alternate;
+}
+@keyframes cintilar {
+  from { opacity: 0.25; }
+  to { opacity: 0.6; }
+}
+
+.vidro {
+  @apply bg-white/[0.04] border border-white/10 backdrop-blur-md;
+}
+
+.campo {
+  @apply w-full rounded-xl border border-white/10 bg-noite-900/80 px-3 py-2.5 text-sm text-slate-100 placeholder:text-slate-500 outline-none transition focus:border-ouro-500/70 focus:ring-2 focus:ring-ouro-500/20;
+}
+select.campo {
+  @apply appearance-none pr-9;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23cbd5e1' stroke-width='2'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 0.7rem center;
+}
+select.campo option {
+  @apply bg-noite-900;
+}
+
+.chip {
+  @apply inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-sm transition;
+}
+.chip-on {
+  @apply border-ouro-500 bg-ouro-500 text-noite-950 font-semibold;
+}
+.chip-off {
+  @apply border-white/15 bg-white/5 text-slate-200 hover:border-white/30;
+}
+
+.btn {
+  @apply inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition disabled:cursor-not-allowed disabled:opacity-50;
+}
+.btn-ouro {
+  @apply bg-ouro-500 text-noite-950 hover:bg-ouro-400;
+}
+.btn-sec {
+  @apply border border-white/15 bg-white/5 text-slate-100 hover:bg-white/10;
+}
+
+/* Leaflet no tema escuro */
+.leaflet-container {
+  @apply bg-noite-900 font-sans;
+}
+.leaflet-popup-content-wrapper,
+.leaflet-popup-tip {
+  @apply bg-noite-900 text-slate-100 shadow-2xl;
+}
+.leaflet-popup-content-wrapper {
+  @apply rounded-2xl border border-white/10;
+}
+.leaflet-popup-content {
+  margin: 14px 16px;
+}
+.leaflet-container a.leaflet-popup-close-button {
+  @apply text-slate-400;
+}
+.leaflet-control-zoom a {
+  @apply !bg-noite-900 !text-slate-100 !border-white/10;
+}
+.leaflet-control-attribution {
+  @apply !bg-noite-950/70 !text-slate-400;
+}
+.leaflet-control-attribution a {
+  @apply !text-slate-300;
+}
+.pino {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 50% 50% 50% 0;
+  transform: rotate(-45deg);
+  background: linear-gradient(135deg, #f6dc96, #c48f2c);
+  border: 2px solid #060d1f;
+  box-shadow: 0 6px 14px rgba(0, 0, 0, 0.45);
+}
+.pino > span {
+  transform: rotate(45deg);
+  font-size: 15px;
+  line-height: 1;
+}
+.pino-capela {
+  background: linear-gradient(135deg, #e2e8f0, #94a3b8);
+}
+.pino-ativo {
+  outline: 3px solid rgba(246, 220, 150, 0.6);
+  outline-offset: 2px;
+}
+.marker-cluster-small,
+.marker-cluster-medium,
+.marker-cluster-large {
+  background-color: rgba(227, 176, 75, 0.35) !important;
+}
+.marker-cluster-small div,
+.marker-cluster-medium div,
+.marker-cluster-large div {
+  background-color: rgba(227, 176, 75, 0.9) !important;
+  color: #060d1f !important;
+  font-weight: 700;
+}
