@@ -23,7 +23,7 @@ Tecnologia: Next.js (Vercel) + Supabase (Postgres) + Leaflet/OpenStreetMap.
 ### 2. GitHub
 Crie um repositório **privado** vazio no GitHub e, nesta pasta:
 ```
-git remote add origin https://github.com/SEU_USUARIO/natal-paroquias.git
+git remote add origin https://github.com/arqsjrp/finaldeano.git
 git push -u origin main
 ```
 
