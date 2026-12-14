@@ -77,6 +77,7 @@ export default function FormCadastro({ paroquias, capelasSemVinculo }: { paroqui
   const [enviado, setEnviado] = useState(false);
   const [novoLocal, setNovoLocal] = useState('');
   const [novoNome, setNovoNome] = useState('');
+  const [origemEnvio, setOrigemEnvio] = useState<string | null>(null);
 
   const todosLocais = useMemo(() => [...paroquias.flatMap((p) => [p, ...p.capelas]), ...capelasSemVinculo], [paroquias, capelasSemVinculo]);
 
@@ -97,15 +98,18 @@ export default function FormCadastro({ paroquias, capelasSemVinculo }: { paroqui
       const v = await r.json();
       setLocais(montarLocais(p, v.dados ?? { locais: [] }, todosLocais));
       setObsGeral(v.observacao_geral ?? '');
+      setOrigemEnvio(v.envio_id ?? null);
       if (v.origem !== 'vazio') {
         const quando = v.enviado_em ? new Date(v.enviado_em).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' }) : '';
         setAviso(
-          v.origem === 'pendente'
-            ? `Esta paróquia já enviou horários${quando ? ` em ${quando}` : ''}, que ainda aguardam aprovação. O formulário foi preenchido com eles: altere o que precisar e envie de novo.`
-            : `Os horários abaixo já estão publicados. Altere o que precisar e envie de novo; as mudanças passam por nova aprovação.`,
+          (v.origem === 'pendente'
+            ? `Esta paróquia já enviou horários${quando ? ` em ${quando}` : ''}, que ainda aguardam aprovação. O formulário foi preenchido com eles.`
+            : 'Os horários abaixo já estão publicados.') +
+            ' Corrija ou acrescente só o que precisar: o que você não mexer continua como está.',
         );
       }
     } catch {
+      setOrigemEnvio(null);
       setLocais(montarLocais(p, { locais: [] }, todosLocais));
     } finally {
       setCarregando(false);
@@ -158,8 +162,6 @@ export default function FormCadastro({ paroquias, capelasSemVinculo }: { paroqui
     setErro(null);
     const semHora = locais.some((l) => l.missas.some((m) => !m.hora));
     if (semHora) return setErro('Há horários sem a hora preenchida. Preencha ou remova.');
-    const total = locais.reduce((n, l) => n + l.missas.length, 0);
-    if (!total) return setErro('Informe pelo menos um horário de missa.');
     const semLink = locais.some((l) => l.missas.some((m) => m.link_transmissao && !/^https?:\/\//i.test(m.link_transmissao)));
     if (semLink) return setErro('Os links de transmissão devem começar com http:// ou https://');
 
@@ -173,6 +175,7 @@ export default function FormCadastro({ paroquias, capelasSemVinculo }: { paroqui
           responsavel,
           contato,
           observacao_geral: obsGeral,
+          origem_envio_id: origemEnvio,
           site,
           dados: {
             locais: locais.map((l) => ({
@@ -321,7 +324,7 @@ export default function FormCadastro({ paroquias, capelasSemVinculo }: { paroqui
                   <div className="space-y-5 border-t border-white/10 p-4 sm:p-5">
                     <label className="block">
                       <span className="mb-1 flex items-center gap-1 text-xs font-medium text-slate-400">
-                        <MapPin className="h-3.5 w-3.5" /> Endereço {!l.endereco && <em className="text-ouro-300">(informe para aparecer no mapa)</em>}
+                        <MapPin className="h-3.5 w-3.5" /> Endereço (opcional)
                       </span>
                       <input
                         className="campo"
@@ -330,6 +333,11 @@ export default function FormCadastro({ paroquias, capelasSemVinculo }: { paroqui
                         maxLength={300}
                         onChange={(e) => atualizarLocal(l.k, (x) => ({ ...x, endereco: e.target.value }))}
                       />
+                      {!l.endereco.trim() && (
+                        <span className="mt-1 block text-xs text-ouro-300">
+                          Sem endereço, este local aparece só na lista de horários, sem o ponto no mapa.
+                        </span>
+                      )}
                     </label>
 
                     {(['natal', 'ano_novo'] as const).map((ev) => (

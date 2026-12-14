@@ -39,6 +39,8 @@ export type Envio = {
   contato: string;
   observacao_geral: string;
   dados: DadosEnvio;
+  alteracoes: import('./alteracoes').Alteracao[];
+  origem_envio_id: string | null;
   status: 'pendente' | 'aprovado' | 'rejeitado' | 'substituido';
   motivo: string;
   criado_em: string;

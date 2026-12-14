@@ -17,7 +17,8 @@ export default async function PaginaCadastro() {
         </h1>
         <p className="mt-3 text-slate-300">
           Informe os horários das missas da paróquia e das capelas. Depois de conferidos pela Arquidiocese, eles aparecem no site de
-          divulgação. Se algo mudar, é só enviar de novo: o formulário abre com o que já foi informado.
+          divulgação. Pode enviar quantas vezes precisar: o formulário abre com o que já foi informado e só o que você corrigir
+          ou acrescentar é atualizado.
         </p>
         <FormCadastro paroquias={paroquias} capelasSemVinculo={capelasSemVinculo} />
       </div>

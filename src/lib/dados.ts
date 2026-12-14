@@ -58,16 +58,28 @@ export async function versaoPublicada(paroquiaId: number): Promise<DadosEnvio> {
  */
 export async function versaoParaEdicao(
   paroquiaId: number,
-): Promise<{ origem: 'pendente' | 'publicado' | 'vazio'; dados: DadosEnvio; observacao_geral: string; enviado_em: string | null }> {
+): Promise<{
+  origem: 'pendente' | 'publicado' | 'vazio';
+  envio_id: string | null;
+  dados: DadosEnvio;
+  observacao_geral: string;
+  enviado_em: string | null;
+}> {
   const { data: pend } = await db()
     .from('envios')
-    .select('dados,observacao_geral,criado_em')
+    .select('id,dados,observacao_geral,criado_em')
     .eq('paroquia_id', paroquiaId)
     .eq('status', 'pendente')
     .order('criado_em', { ascending: false })
     .limit(1);
   if (pend && pend[0]) {
-    return { origem: 'pendente', dados: pend[0].dados, observacao_geral: pend[0].observacao_geral, enviado_em: pend[0].criado_em };
+    return {
+      origem: 'pendente',
+      envio_id: pend[0].id,
+      dados: pend[0].dados,
+      observacao_geral: pend[0].observacao_geral,
+      enviado_em: pend[0].criado_em,
+    };
   }
   const pub = await versaoPublicada(paroquiaId);
   if (pub.locais.length) {
@@ -78,9 +90,23 @@ export async function versaoParaEdicao(
       .eq('status', 'aprovado')
       .order('criado_em', { ascending: false })
       .limit(1);
-    return { origem: 'publicado', dados: pub, observacao_geral: ap?.[0]?.observacao_geral ?? '', enviado_em: ap?.[0]?.criado_em ?? null };
+    return {
+      origem: 'publicado',
+      envio_id: null,
+      dados: pub,
+      observacao_geral: ap?.[0]?.observacao_geral ?? '',
+      enviado_em: ap?.[0]?.criado_em ?? null,
+    };
   }
-  return { origem: 'vazio', dados: { locais: [] }, observacao_geral: '', enviado_em: null };
+  return { origem: 'vazio', envio_id: null, dados: { locais: [] }, observacao_geral: '', enviado_em: null };
+}
+
+/** id do local -> endereço cadastrado */
+export async function enderecosDe(ids: number[]): Promise<Map<number, string>> {
+  if (!ids.length) return new Map();
+  const { data, error } = await db().from('locais').select('id,endereco').in('id', ids);
+  if (error) throw error;
+  return new Map((data ?? []).map((l) => [l.id as number, (l.endereco as string) ?? '']));
 }
 
 export async function horariosPublicos(evento: Evento): Promise<HorarioPublico[]> {
@@ -115,43 +141,3 @@ export async function paroquiasQueEnviaram(): Promise<Set<number>> {
   return new Set((data ?? []).map((d) => d.paroquia_id));
 }
 
-// ---------- Comparação entre versões (para o administrador ver o que mudou) ----------
-
-export type Mudanca =
-  | { tipo: 'adicionada'; local: string; missa: Missa }
-  | { tipo: 'removida'; local: string; missa: Missa }
-  | { tipo: 'alterada'; local: string; antes: Missa; depois: Missa }
-  | { tipo: 'endereco'; local: string; antes: string; depois: string };
-
-const chaveLocal = (l: LocalEnvio) => (l.local_id ? `id:${l.local_id}` : `novo:${l.nome.trim().toLowerCase()}`);
-const chaveMissa = (m: Missa) => `${m.evento}|${m.dia}|${m.hora}`;
-const mesmaMissa = (a: Missa, b: Missa) =>
-  a.transmitida === b.transmitida && a.link_transmissao === b.link_transmissao && a.observacao === b.observacao;
-
-export function compararVersoes(antes: DadosEnvio, depois: DadosEnvio): Mudanca[] {
-  const out: Mudanca[] = [];
-  const mapaAntes = new Map(antes.locais.map((l) => [chaveLocal(l), l]));
-  const vistos = new Set<string>();
-  for (const ld of depois.locais) {
-    const k = chaveLocal(ld);
-    vistos.add(k);
-    const la = mapaAntes.get(k);
-    const missasAntes = new Map((la?.missas ?? []).map((m) => [chaveMissa(m), m]));
-    if (la && ld.endereco && la.endereco !== ld.endereco) {
-      out.push({ tipo: 'endereco', local: ld.nome, antes: la.endereco, depois: ld.endereco });
-    }
-    const usados = new Set<string>();
-    for (const m of ld.missas) {
-      const ma = missasAntes.get(chaveMissa(m));
-      usados.add(chaveMissa(m));
-      if (!ma) out.push({ tipo: 'adicionada', local: ld.nome, missa: m });
-      else if (!mesmaMissa(ma, m)) out.push({ tipo: 'alterada', local: ld.nome, antes: ma, depois: m });
-    }
-    for (const [k2, ma] of missasAntes) if (!usados.has(k2)) out.push({ tipo: 'removida', local: ld.nome, missa: ma });
-  }
-  for (const [k, la] of mapaAntes) {
-    if (vistos.has(k)) continue;
-    for (const m of la.missas) out.push({ tipo: 'removida', local: la.nome, missa: m });
-  }
-  return out;
-}

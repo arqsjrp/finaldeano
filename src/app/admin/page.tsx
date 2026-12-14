@@ -2,7 +2,8 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { eAdmin } from '@/lib/admin-auth';
 import { NOME_DIA, NOME_EVENTO, dataCurta, eventoAtual } from '@/lib/config';
-import { compararVersoes, listarEnvios, listarParoquias, paroquiasQueEnviaram, versaoPublicada, type Mudanca } from '@/lib/dados';
+import { aplicarAlteracoes, type Alteracao } from '@/lib/alteracoes';
+import { listarEnvios, listarParoquias, paroquiasQueEnviaram, versaoPublicada } from '@/lib/dados';
 import type { DadosEnvio, Envio, Local, Missa } from '@/lib/tipos';
 import { formatarHora } from '@/lib/util';
 import { aprovar, despublicar, rejeitar, sair } from './actions';
@@ -83,42 +84,37 @@ export default async function PaginaAdmin({ searchParams }: { searchParams: Prom
 
 async function ListaPendentes({ envios }: { envios: (Envio & { paroquia: Local })[] }) {
   if (!envios.length) return <Vazio texto="Nenhum envio aguardando aprovação." />;
-  // várias versões pendentes da mesma paróquia: avisa que só a mais recente importa
-  const contagem = new Map<number, number>();
-  for (const e of envios) contagem.set(e.paroquia_id, (contagem.get(e.paroquia_id) ?? 0) + 1);
+  // envios que já foram corrigidos por um envio mais novo
+  const corrigidos = new Set(envios.map((e) => e.origem_envio_id).filter(Boolean));
   const publicadas = new Map<number, DadosEnvio>();
   for (const id of new Set(envios.map((e) => e.paroquia_id))) publicadas.set(id, await versaoPublicada(id));
 
-  const vistos = new Set<number>();
   return (
     <>
       {envios.map((e) => {
-        const maisRecente = !vistos.has(e.paroquia_id);
-        vistos.add(e.paroquia_id);
         const antes = publicadas.get(e.paroquia_id)!;
-        const mudancas = compararVersoes(antes, e.dados);
+        const alts = e.alteracoes ?? [];
+        const corrigido = corrigidos.has(e.id);
         return (
-          <article key={e.id} className={`vidro rounded-2xl p-5 ${maisRecente ? '' : 'opacity-60'}`}>
+          <article key={e.id} className={`vidro rounded-2xl p-5 ${corrigido ? 'opacity-60' : ''}`}>
             <Cabecalho envio={e} />
-            {!maisRecente && (
+            {corrigido && (
               <p className="mt-3 rounded-lg bg-white/5 p-2 text-xs text-slate-300">
-                Há um envio mais novo desta paróquia acima. Ao aprovar o mais novo, este é descartado automaticamente.
+                A paróquia corrigiu este envio depois (envio mais novo, acima). Ao aprovar o mais novo, este é descartado automaticamente.
               </p>
-            )}
-            {(contagem.get(e.paroquia_id) ?? 0) > 1 && maisRecente && (
-              <p className="mt-3 text-xs text-ouro-300">Esta paróquia enviou {contagem.get(e.paroquia_id)} versões. Esta é a mais recente.</p>
             )}
 
             <div className="mt-4">
               <h3 className="text-sm font-semibold text-slate-300">
-                {antes.locais.length ? 'Alterações em relação ao que está publicado' : 'Primeiro envio desta paróquia'}
+                {antes.locais.length ? 'O que a paróquia quer mudar' : 'Primeiro envio desta paróquia'}
+                <span className="ml-2 font-normal text-slate-500">(o restante do que já está publicado continua igual)</span>
               </h3>
-              {antes.locais.length > 0 && <Mudancas lista={mudancas} />}
+              <Mudancas lista={alts} />
             </div>
 
-            <details className="mt-4" open={!antes.locais.length}>
-              <summary className="cursor-pointer text-sm text-ouro-300">Ver todos os horários deste envio</summary>
-              <TabelaHorarios dados={e.dados} />
+            <details className="mt-4">
+              <summary className="cursor-pointer text-sm text-ouro-300">Ver como a paróquia ficará no site depois de aprovar</summary>
+              <TabelaHorarios dados={aplicarAlteracoes(antes, alts)} />
             </details>
 
             {e.observacao_geral && (
@@ -154,19 +150,19 @@ function ListaSimples({ envios, publicados }: { envios: (Envio & { paroquia: Loc
           <Cabecalho envio={e} />
           {e.motivo && <p className="mt-2 text-sm text-slate-400">Motivo: {e.motivo}</p>}
           <details className="mt-3">
-            <summary className="cursor-pointer text-sm text-ouro-300">Ver horários</summary>
-            <TabelaHorarios dados={e.dados} />
+            <summary className="cursor-pointer text-sm text-ouro-300">Ver alterações deste envio</summary>
+            <Mudancas lista={e.alteracoes ?? []} />
           </details>
           <div className="mt-4 flex gap-2">
             {publicados ? (
               <form action={despublicar}>
-                <input type="hidden" name="id" value={e.id} />
-                <button className="btn btn-sec text-red-200">Tirar do ar</button>
+                <input type="hidden" name="paroquia_id" value={e.paroquia_id} />
+                <button className="btn btn-sec text-red-200">Tirar do ar todos os horários desta paróquia</button>
               </form>
             ) : (
               <form action={aprovar}>
                 <input type="hidden" name="id" value={e.id} />
-                <button className="btn btn-sec">Publicar esta versão</button>
+                <button className="btn btn-sec">Aplicar estas alterações</button>
               </form>
             )}
           </div>
@@ -231,8 +227,8 @@ function Cabecalho({ envio }: { envio: Envio & { paroquia: Local } }) {
   );
 }
 
-function Mudancas({ lista }: { lista: Mudanca[] }) {
-  if (!lista.length) return <p className="mt-2 text-sm text-slate-400">Nenhuma alteração: igual ao publicado.</p>;
+function Mudancas({ lista }: { lista: Alteracao[] }) {
+  if (!lista.length) return <p className="mt-2 text-sm text-slate-400">Nenhuma alteração.</p>;
   return (
     <ul className="mt-2 space-y-1 text-sm">
       {lista.map((m, i) => (

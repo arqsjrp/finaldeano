@@ -30,6 +30,8 @@ export const envioSchema = z.object({
   contato: texto(120).min(8, 'Informe um telefone ou e-mail'),
   observacao_geral: texto(1500),
   dados: z.object({ locais: z.array(localEnvioSchema).min(1).max(60) }),
+  // envio pendente que abriu preenchido no formulário (este envio é a correção dele)
+  origem_envio_id: z.string().uuid().nullable().optional(),
   // campo invisível contra robôs: precisa vir vazio
   site: z.string().max(0).optional(),
 });
