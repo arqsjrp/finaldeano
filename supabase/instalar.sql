@@ -188,6 +188,12 @@ $$;
 
 revoke all on function public.aprovar_envio(uuid) from public, anon, authenticated;
 
+-- Permissões da chave secreta do servidor (service_role). Projetos novos do Supabase não concedem isso sozinhos.
+grant usage on schema public to service_role;
+grant select, insert, update, delete on public.locais, public.envios, public.horarios to service_role;
+grant usage, select on all sequences in schema public to service_role;
+grant execute on function public.aprovar_envio(uuid) to service_role;
+
 
 -- Gerado por scripts/gerar-seed.mjs a partir do site da Arquidiocese. Rode no SQL Editor do Supabase depois do schema.sql.
 insert into public.locais (wp_id, tipo, nome, cidade, forania, endereco, cep, telefone, paroco, link, lat, lng, geo_aprox) values
