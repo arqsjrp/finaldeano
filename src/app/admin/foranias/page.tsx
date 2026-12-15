@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { ArrowLeft } from 'lucide-react';
 import { eAdmin } from '@/lib/admin-auth';
 import { listarParoquias, listarTodasForanias } from '@/lib/dados';
+import BotaoAtualizar from '@/components/BotaoAtualizar';
 import Login from '../Login';
 import GerenciarForanias from './GerenciarForanias';
 
@@ -22,6 +23,9 @@ export default async function PaginaForanias() {
           <div>
             <h1 className="font-serif text-xl">Foranias</h1>
             <p className="text-xs text-slate-500">Ao mudar uma paróquia de forania, as capelas dela acompanham.</p>
+          </div>
+          <div className="ml-auto">
+            <BotaoAtualizar />
           </div>
         </div>
       </header>

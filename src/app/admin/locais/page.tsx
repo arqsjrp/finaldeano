@@ -4,6 +4,7 @@ import { ArrowLeft } from 'lucide-react';
 import { eAdmin } from '@/lib/admin-auth';
 import { listarExcluidos, listarForanias, listarParoquias } from '@/lib/dados';
 import type { Local } from '@/lib/tipos';
+import BotaoAtualizar from '@/components/BotaoAtualizar';
 import Login from '../Login';
 import GerenciarLocais, { type LocalAdmin } from './GerenciarLocais';
 
@@ -36,6 +37,9 @@ export default async function PaginaLocais() {
           <div>
             <h1 className="font-serif text-xl">Paróquias e capelas</h1>
             <p className="text-xs text-slate-500">Cada capela pertence a uma única paróquia. Uma paróquia pode ter várias capelas.</p>
+          </div>
+          <div className="ml-auto">
+            <BotaoAtualizar />
           </div>
         </div>
       </header>

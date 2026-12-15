@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { Pencil, Trash2 } from 'lucide-react';
+import BotaoAtualizar from '@/components/BotaoAtualizar';
 import BotaoConfirmar from './BotaoConfirmar';
 import { eAdmin } from '@/lib/admin-auth';
 import { NOME_DIA, NOME_EVENTO, dataCurta, eventoAtual } from '@/lib/config';
@@ -58,6 +59,7 @@ export default async function PaginaAdmin({ searchParams }: { searchParams: Prom
             <Link className="btn btn-sec" href="/cadastro" target="_blank">
               Formulário
             </Link>
+            <BotaoAtualizar />
             <form action={sair}>
               <button className="btn btn-sec">Sair</button>
             </form>

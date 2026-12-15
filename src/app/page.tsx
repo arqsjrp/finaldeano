@@ -3,6 +3,7 @@ import Brasao from '@/components/Brasao';
 import { ANO_NATAL, DATAS, eventoAtual, type Evento } from '@/lib/config';
 import { horariosPublicos } from '@/lib/dados';
 import Cabecalho from '@/components/Cabecalho';
+import AtualizacaoAutomatica from '@/components/AtualizacaoAutomatica';
 import Explorador from '@/components/Explorador';
 import Rodape from '@/components/Rodape';
 
@@ -70,6 +71,7 @@ export default async function PaginaPublica({ searchParams }: { searchParams: Pr
         </section>
 
         <Explorador horarios={horarios} evento={evento} />
+        {!previa && <AtualizacaoAutomatica />}
       </main>
       <Rodape />
     </>
