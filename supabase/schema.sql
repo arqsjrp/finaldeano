@@ -18,6 +18,7 @@ create table if not exists public.locais (
   lat          double precision,
   lng          double precision,
   geo_aprox    boolean not null default false,  -- coordenada é só o centro do bairro/cidade
+  ativo        boolean not null default true,   -- false = "excluído" pelo admin (oculto, mas continua no banco)
   criado_em    timestamptz not null default now()
 );
 create index if not exists locais_paroquia_idx on public.locais (paroquia_id);

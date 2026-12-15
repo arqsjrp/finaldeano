@@ -13,15 +13,16 @@ export async function gravarEnvio(e: EnvioEntrada): Promise<Resultado> {
   if (totalMissas > 300) return falha('Horários demais');
 
   // a paróquia existe?
-  const { data: par } = await db().from('locais').select('id,tipo').eq('id', e.paroquia_id).single();
-  if (!par || par.tipo !== 'paroquia') return falha('Paróquia não encontrada');
+  const { data: par } = await db().from('locais').select('id,tipo,ativo').eq('id', e.paroquia_id).single();
+  if (!par || par.tipo !== 'paroquia' || !par.ativo) return falha('Paróquia não encontrada');
 
   // cada local informado precisa ser a própria paróquia, uma capela dela ou uma capela sem paróquia
   const ids = [...new Set(e.dados.locais.map((l) => l.local_id).filter((x): x is number => x !== null))];
   if (ids.length) {
-    const { data: locais } = await db().from('locais').select('id,tipo,paroquia_id').in('id', ids);
+    const { data: locais } = await db().from('locais').select('id,tipo,paroquia_id,ativo').in('id', ids);
     const validos = new Set(
       (locais ?? [])
+        .filter((l) => l.ativo)
         .filter((l) => l.id === e.paroquia_id || (l.tipo === 'capela' && (l.paroquia_id === e.paroquia_id || l.paroquia_id === null)))
         .map((l) => l.id),
     );

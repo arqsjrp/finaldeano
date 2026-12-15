@@ -2,25 +2,29 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { ArrowLeft } from 'lucide-react';
 import { eAdmin } from '@/lib/admin-auth';
-import { listarParoquias } from '@/lib/dados';
+import { listarExcluidos, listarForanias, listarParoquias } from '@/lib/dados';
+import type { Local } from '@/lib/tipos';
 import Login from '../Login';
-import GerenciarLocais from './GerenciarLocais';
+import GerenciarLocais, { type LocalAdmin } from './GerenciarLocais';
 
 export const dynamic = 'force-dynamic';
 export const metadata: Metadata = { title: 'Paróquias e capelas – Administração', robots: { index: false, follow: false } };
 
+// só os campos necessários vão para o navegador
+const enxuto = (l: Local): LocalAdmin => ({
+  id: l.id,
+  tipo: l.tipo,
+  nome: l.nome,
+  cidade: l.cidade,
+  forania: l.forania,
+  endereco: l.endereco,
+  telefone: l.telefone,
+  paroquia_id: l.paroquia_id,
+});
+
 export default async function PaginaLocais() {
   if (!(await eAdmin())) return <Login />;
-  const { paroquias, capelasSemVinculo } = await listarParoquias();
-
-  // só os campos necessários vão para o navegador
-  const enxuto = <T extends { id: number; nome: string; cidade: string; forania: string | null; endereco: string }>(l: T) => ({
-    id: l.id,
-    nome: l.nome,
-    cidade: l.cidade,
-    forania: l.forania,
-    endereco: l.endereco,
-  });
+  const [{ paroquias, capelasSemVinculo }, excluidos, foranias] = await Promise.all([listarParoquias(), listarExcluidos(), listarForanias()]);
 
   return (
     <main className="min-h-dvh">
@@ -38,6 +42,8 @@ export default async function PaginaLocais() {
       <GerenciarLocais
         paroquias={paroquias.map((p) => ({ ...enxuto(p), capelas: p.capelas.map(enxuto) }))}
         semParoquia={capelasSemVinculo.map(enxuto)}
+        excluidos={excluidos.map(enxuto)}
+        foranias={foranias}
       />
     </main>
   );

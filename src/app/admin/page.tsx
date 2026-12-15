@@ -1,13 +1,14 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { Pencil } from 'lucide-react';
+import { Pencil, Trash2 } from 'lucide-react';
+import BotaoConfirmar from './BotaoConfirmar';
 import { eAdmin } from '@/lib/admin-auth';
 import { NOME_DIA, NOME_EVENTO, dataCurta, eventoAtual } from '@/lib/config';
 import { aplicarAlteracoes, type Alteracao } from '@/lib/alteracoes';
 import { listarEnvios, listarParoquias, paroquiasQueEnviaram, versaoPublicada } from '@/lib/dados';
 import type { DadosEnvio, Envio, Local, Missa } from '@/lib/tipos';
 import { formatarHora } from '@/lib/util';
-import { aprovar, despublicar, rejeitar, sair } from './actions';
+import { aprovar, despublicar, excluirEnvio, rejeitar, sair } from './actions';
 import Login from './Login';
 
 export const dynamic = 'force-dynamic';
@@ -145,6 +146,13 @@ async function ListaPendentes({ envios }: { envios: (Envio & { paroquia: Local }
                 <input name="motivo" className="campo min-w-48 flex-1" placeholder="Motivo da rejeição (opcional, uso interno)" maxLength={500} />
                 <button className="btn btn-sec text-red-700">Rejeitar</button>
               </form>
+              <BotaoConfirmar
+                acao={excluirEnvio}
+                campos={{ id: e.id }}
+                mensagem={`Apagar de vez este envio da ${e.paroquia.nome}? Use só para testes ou envios duplicados. Não dá para desfazer.`}
+              >
+                <Trash2 className="h-4 w-4" /> Excluir
+              </BotaoConfirmar>
             </div>
           </article>
         );
@@ -182,6 +190,17 @@ function ListaSimples({ envios, publicados }: { envios: (Envio & { paroquia: Loc
                 <button className="btn btn-sec">Aplicar estas alterações</button>
               </form>
             )}
+            <BotaoConfirmar
+              acao={excluirEnvio}
+              campos={{ id: e.id }}
+              mensagem={
+                publicados
+                  ? `Apagar de vez este envio da ${e.paroquia.nome}? Os horários que ele publicou saem do site. Não dá para desfazer.`
+                  : `Apagar de vez este envio da ${e.paroquia.nome}? Não dá para desfazer.`
+              }
+            >
+              <Trash2 className="h-4 w-4" /> Excluir envio
+            </BotaoConfirmar>
           </div>
         </article>
       ))}

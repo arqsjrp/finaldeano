@@ -7,10 +7,25 @@ const CAMPOS_LOCAL = 'id,tipo,nome,cidade,forania,endereco,telefone,paroquia_id,
 
 export type ParoquiaComCapelas = Local & { capelas: Local[] };
 
+/** Paróquias e capelas ativas (as "excluídas" pelo admin ficam de fora). */
 export async function listarLocais(): Promise<Local[]> {
-  const { data, error } = await db().from('locais').select(CAMPOS_LOCAL).order('nome').limit(5000);
+  const { data, error } = await db().from('locais').select(CAMPOS_LOCAL).eq('ativo', true).order('nome').limit(5000);
   if (error) throw error;
   return data as Local[];
+}
+
+/** Paróquias e capelas "excluídas" (ocultas), para poder restaurar. */
+export async function listarExcluidos(): Promise<Local[]> {
+  const { data, error } = await db().from('locais').select(CAMPOS_LOCAL).eq('ativo', false).order('nome').limit(5000);
+  if (error) throw error;
+  return data as Local[];
+}
+
+/** Foranias existentes, para o campo de escolha. */
+export async function listarForanias(): Promise<string[]> {
+  const { data, error } = await db().from('locais').select('forania').eq('tipo', 'paroquia').not('forania', 'is', null).limit(5000);
+  if (error) throw error;
+  return [...new Set((data ?? []).map((d) => d.forania as string))].sort((a, b) => a.localeCompare(b, 'pt-BR'));
 }
 
 export async function listarParoquias(): Promise<{ paroquias: ParoquiaComCapelas[]; capelasSemVinculo: Local[] }> {
@@ -114,10 +129,13 @@ export async function horariosPublicos(evento: Evento): Promise<HorarioPublico[]
     .from('horarios')
     .select(
       `id,evento,dia,hora,transmitida,link_transmissao,observacao,
-       local:locais!horarios_local_id_fkey(${CAMPOS_LOCAL}),
-       paroquia:locais!horarios_paroquia_id_fkey(id,nome)`,
+       local:locais!horarios_local_id_fkey!inner(${CAMPOS_LOCAL}),
+       paroquia:locais!horarios_paroquia_id_fkey!inner(id,nome)`,
     )
     .eq('evento', evento)
+    // capelas e paróquias "excluídas" não aparecem no site
+    .eq('local.ativo', true)
+    .eq('paroquia.ativo', true)
     .order('hora')
     .limit(5000);
   if (error) throw error;
