@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import dynamic from 'next/dynamic';
-import { Church, Clock, List, LocateFixed, MapPin, Navigation, Radio, Search, Share2, X } from 'lucide-react';
+import { Church, Clock, List, LocateFixed, MapPin, Navigation, Radio, Search, Share2, SlidersHorizontal, X } from 'lucide-react';
 import { NOME_DIA, dataCurta, type Dia, type Evento } from '@/lib/config';
 import type { HorarioPublico } from '@/lib/tipos';
 import { distanciaKm, formatarHora, linkComoChegar, linkSeguro, normalizar } from '@/lib/util';
@@ -51,6 +51,9 @@ export default function Explorador({ horarios, evento }: { horarios: HorarioPubl
   const [aba, setAba] = useState<'lista' | 'mapa'>('lista');
   const [localizando, setLocalizando] = useState(false);
   const [agrupar, setAgrupar] = useState<'nenhum' | 'forania' | 'cidade'>('nenhum');
+  const [filtrosAbertos, setFiltrosAbertos] = useState(false); // celular
+  // quantos campos do quadro "Filtros" estão diferentes do padrão (aparece no botão no celular)
+  const qtdFiltros = [forania, cidade, periodo !== 'todos', ordem !== 'horario', agrupar !== 'nenhum'].filter(Boolean).length;
 
   const foranias = useMemo(
     () => [...new Set(horarios.map((h) => h.local.forania).filter(Boolean) as string[])].sort((a, b) => a.localeCompare(b, 'pt-BR')),
@@ -186,19 +189,31 @@ export default function Explorador({ horarios, evento }: { horarios: HorarioPubl
   return (
     <div className="mx-auto max-w-7xl px-4 pb-24 sm:px-6">
       {/* Filtros */}
-      <div className="vidro sticky top-2 z-[500] -mt-6 rounded-2xl p-3 shadow-2xl sm:p-4">
+      {/* no celular o quadro não fica fixo e as opções ficam recolhidas no botão "Filtros" */}
+      <div className="vidro relative z-[500] -mt-6 rounded-2xl p-3 shadow-xl sm:p-4 lg:sticky lg:top-2">
         <div className="flex flex-col gap-3 lg:flex-row">
-          <label className="relative flex-1">
-            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500" />
-            <input
-              className="campo pl-9"
-              placeholder="Buscar paróquia, capela, bairro ou cidade"
-              value={q}
-              onChange={(e) => setQ(e.target.value)}
-              aria-label="Buscar"
-            />
-          </label>
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-5 lg:flex">
+          <div className="flex flex-1 gap-2">
+            <label className="relative flex-1">
+              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500" />
+              <input
+                className="campo pl-9"
+                placeholder="Buscar paróquia, capela, bairro…"
+                value={q}
+                onChange={(e) => setQ(e.target.value)}
+                aria-label="Buscar"
+              />
+            </label>
+            <button
+              type="button"
+              className={`btn shrink-0 lg:hidden ${filtrosAbertos || qtdFiltros ? 'btn-ouro' : 'btn-sec'}`}
+              onClick={() => setFiltrosAbertos(!filtrosAbertos)}
+              aria-expanded={filtrosAbertos}
+            >
+              <SlidersHorizontal className="h-4 w-4" />
+              Filtros{qtdFiltros > 0 && ` (${qtdFiltros})`}
+            </button>
+          </div>
+          <div className={`${filtrosAbertos ? 'grid' : 'hidden'} grid-cols-2 gap-2 sm:grid-cols-3 lg:flex lg:gap-3`}>
             <select className="campo lg:w-52" value={forania} onChange={(e) => setForania(e.target.value)} aria-label="Forania">
               <option value="">Todas as foranias</option>
               {foranias.map((f) => (
@@ -241,10 +256,19 @@ export default function Explorador({ horarios, evento }: { horarios: HorarioPubl
             </select>
           </div>
         </div>
-        <div className="mt-3 flex flex-wrap items-center gap-2">
+        {/* no celular os botões ficam numa linha que rola para o lado */}
+        <div className="-mx-3 mt-3 flex items-center gap-2 overflow-x-auto px-3 pb-1 sm:mx-0 sm:flex-wrap sm:px-0 sm:pb-0 [&>button]:shrink-0 [&>button]:whitespace-nowrap">
           {(['todos', 'vespera', 'dia'] as const).map((d) => (
             <button key={d} className={`chip ${dia === d ? 'chip-on' : 'chip-off'}`} onClick={() => setDia(d)}>
-              {d === 'todos' ? 'Os dois dias' : `${NOME_DIA[evento][d]} · ${dataCurta(evento, d)}`}
+              {d === 'todos' ? (
+                'Os dois dias'
+              ) : (
+                <>
+                  <span className="hidden sm:inline">{NOME_DIA[evento][d]} · </span>
+                  <span className="sm:hidden">{d === 'vespera' ? 'Véspera · ' : ''}</span>
+                  {dataCurta(evento, d)}
+                </>
+              )}
             </button>
           ))}
           <button className={`chip ${soTransmitidas ? 'chip-on' : 'chip-off'}`} onClick={() => setSoTransmitidas(!soTransmitidas)}>
@@ -258,15 +282,19 @@ export default function Explorador({ horarios, evento }: { horarios: HorarioPubl
               <X className="h-4 w-4" /> Limpar
             </button>
           )}
-          <span className="ml-auto text-sm text-slate-500">
+          <span className="ml-auto hidden text-sm text-slate-500 sm:inline">
             {grupos.length} {grupos.length === 1 ? 'local' : 'locais'} · {totalCelebracoes}{' '}
             {totalCelebracoes === 1 ? 'celebração' : 'celebrações'}
           </span>
         </div>
       </div>
 
+      <p className="mt-3 text-center text-xs text-slate-500 sm:hidden">
+        {grupos.length} {grupos.length === 1 ? 'local' : 'locais'} · {totalCelebracoes} {totalCelebracoes === 1 ? 'celebração' : 'celebrações'}
+      </p>
+
       {/* Conteúdo: lista + mapa */}
-      <div className="mt-6 grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
+      <div className="mt-3 grid gap-6 sm:mt-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
         <div className={`${aba === 'lista' ? 'block' : 'hidden'} space-y-4 lg:block`}>
           {grupos.length === 0 && (
             <div className="vidro rounded-2xl p-8 text-center text-slate-500">

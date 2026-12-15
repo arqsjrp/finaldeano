@@ -30,9 +30,15 @@ export default function Cabecalho({ atual }: { atual?: 'horarios' | 'cadastro' }
             Início
           </a>
           <Link href="/" className={`whitespace-nowrap px-3 py-3 hover:bg-azul-600 ${atual === 'horarios' ? 'bg-azul-700' : ''}`}>
-            Horários de Natal e Ano Novo
+            <span className="sm:hidden">Horários</span>
+            <span className="hidden sm:inline">Horários de Natal e Ano Novo</span>
           </Link>
-          {atual === 'cadastro' && <span className="whitespace-nowrap bg-azul-700 px-3 py-3">Cadastro das paróquias</span>}
+          {atual === 'cadastro' && (
+            <span className="whitespace-nowrap bg-azul-700 px-3 py-3">
+              <span className="sm:hidden">Cadastro</span>
+              <span className="hidden sm:inline">Cadastro das paróquias</span>
+            </span>
+          )}
         </div>
       </nav>
     </header>

@@ -299,7 +299,8 @@ export default function FormCadastro({
                 autoFocus
               />
             </label>
-            <ul className="mt-3 max-h-80 divide-y divide-slate-100 overflow-y-auto rounded-xl border border-slate-200">
+            {/* no celular a lista rola junto com a página (sem rolagem dentro da caixa) */}
+            <ul className="mt-3 divide-y divide-slate-100 rounded-xl border border-slate-200 sm:max-h-96 sm:overflow-y-auto">
               {filtradas.map((p) => (
                 <li key={p.id}>
                   <button type="button" className="w-full px-4 py-3 text-left hover:bg-slate-100" onClick={() => escolher(p)}>
