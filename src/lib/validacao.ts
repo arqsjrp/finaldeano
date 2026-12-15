@@ -15,6 +15,7 @@ export const missaSchema = z.object({
   transmitida: z.boolean(),
   link_transmissao: url,
   observacao: texto(500),
+  marcadores: z.array(z.enum(['missa_galo', 'libras', 'acessivel', 'coral'])).max(4).default([]),
 });
 
 export const localEnvioSchema = z.object({

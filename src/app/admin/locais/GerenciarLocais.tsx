@@ -1,7 +1,8 @@
 'use client';
 
 import { useActionState, useEffect, useMemo, useState } from 'react';
-import { Check, Loader2, MapPin, Pencil, Phone, Plus, RotateCcw, Search, Trash2, Unlink, X } from 'lucide-react';
+import dynamic from 'next/dynamic';
+import { Check, Loader2, MapPin, MapPinned, Pencil, Phone, Plus, RotateCcw, Search, Trash2, Unlink, X } from 'lucide-react';
 import { normalizar } from '@/lib/util';
 import BotaoConfirmar from '../BotaoConfirmar';
 import { criarCapela, desativarLocal, removerDaParoquia, restaurarLocal, salvarCapela, salvarParoquia } from '../actions';
@@ -15,12 +16,29 @@ export type LocalAdmin = {
   endereco: string;
   telefone: string;
   paroquia_id: number | null;
+  lat: number | null;
+  lng: number | null;
+  geo_aprox: boolean;
 };
 type Paroquia = LocalAdmin & { capelas: LocalAdmin[] };
 
 const BTN_PEQ = 'btn btn-sec px-3 py-1.5';
 
-type Situacao = 'todas' | 'sem_endereco' | 'sem_capelas' | 'sem_telefone';
+type Situacao = 'todas' | 'sem_endereco' | 'sem_capelas' | 'sem_telefone' | 'sem_mapa';
+
+const AjustarNoMapa = dynamic(() => import('./AjustarNoMapa'), { ssr: false });
+
+/** Botão do mapa, com o estado do ponto: sem ponto (vermelho), aproximado (âmbar) ou certo. */
+function BotaoMapa({ local, onClick }: { local: LocalAdmin; onClick: () => void }) {
+  const estado = !local.lat ? 'sem' : local.geo_aprox ? 'aprox' : 'ok';
+  const cor = estado === 'sem' ? 'text-red-700' : estado === 'aprox' ? 'text-amber-700' : '';
+  const rotulo = estado === 'sem' ? 'Marcar no mapa' : estado === 'aprox' ? 'Ajustar (aproximado)' : 'Mapa';
+  return (
+    <button type="button" className={`btn btn-sec px-3 py-1.5 ${cor}`} onClick={onClick} title="Ajustar a posição no mapa">
+      <MapPinned className="h-4 w-4" /> {rotulo}
+    </button>
+  );
+}
 type Agrupar = 'forania' | 'cidade' | 'nenhum';
 type Ordem = 'nome' | 'cidade' | 'capelas';
 
@@ -46,6 +64,7 @@ export default function GerenciarLocais({
 }) {
   const [busca, setBusca] = useState('');
   const [editando, setEditando] = useState<number | null>(null);
+  const [ajustando, setAjustando] = useState<(LocalAdmin & { referencia?: { lat: number; lng: number } | null }) | null>(null);
   const [fForania, setFForania] = useState('');
   const [fCidade, setFCidade] = useState('');
   const [situacao, setSituacao] = useState<Situacao>('todas');
@@ -67,6 +86,7 @@ export default function GerenciarLocais({
       if (situacao === 'sem_endereco' && p.endereco && p.capelas.every((c) => c.endereco)) return false;
       if (situacao === 'sem_capelas' && p.capelas.length) return false;
       if (situacao === 'sem_telefone' && p.telefone) return false;
+      if (situacao === 'sem_mapa' && [p, ...p.capelas].every((l) => l.lat && !l.geo_aprox)) return false;
       if (!termos.length) return true;
       const alvo = normalizar(`${p.nome} ${p.cidade} ${p.forania ?? ''} ${p.capelas.map((c) => c.nome).join(' ')}`);
       return termos.every((x) => alvo.includes(x));
@@ -110,11 +130,16 @@ export default function GerenciarLocais({
       editando={editando === c.id}
       onEditar={() => setEditando(c.id)}
       onFechar={() => setEditando(null)}
+      onMapa={() => {
+        const par = paroquias.find((p) => p.id === paroquiaId);
+        setAjustando({ ...c, referencia: par?.lat && par.lng ? { lat: par.lat, lng: par.lng } : null });
+      }}
     />
   );
 
   return (
     <div className="mx-auto max-w-5xl space-y-4 px-4 py-6 sm:px-6">
+      {ajustando && <AjustarNoMapa alvo={ajustando} onFechar={() => setAjustando(null)} />}
       <label className="relative block">
         <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500" />
         <input
@@ -152,6 +177,7 @@ export default function GerenciarLocais({
             <option value="sem_endereco">Falta endereço</option>
             <option value="sem_capelas">Sem capelas</option>
             <option value="sem_telefone">Sem telefone</option>
+            <option value="sem_mapa">Ponto no mapa faltando ou aproximado</option>
           </select>
         </Campo>
         <Campo rotulo="Agrupar por">
@@ -216,6 +242,7 @@ export default function GerenciarLocais({
             editando={editando === p.id}
             onEditar={() => setEditando(p.id)}
             onFechar={() => setEditando(null)}
+            onMapa={() => setAjustando({ ...p, referencia: null })}
           />
           <ul className="mt-3 divide-y divide-slate-100 border-t border-slate-100">
             {p.capelas.map((c) => linhaCapela(c, p.id))}
@@ -271,12 +298,14 @@ function CabecalhoParoquia({
   editando,
   onEditar,
   onFechar,
+  onMapa,
 }: {
   paroquia: Paroquia;
   foranias: string[];
   editando: boolean;
   onEditar: () => void;
   onFechar: () => void;
+  onMapa: () => void;
 }) {
   const [estado, acao, pendente] = useActionState(salvarParoquia, undefined);
   useEffect(() => {
@@ -350,10 +379,11 @@ function CabecalhoParoquia({
         </p>
         {estado?.ok && <p className="text-xs text-pinho-600">{estado.msg}</p>}
       </div>
-      <div className="flex gap-2">
+      <div className="flex flex-wrap gap-2">
         <button type="button" className={BTN_PEQ} onClick={onEditar}>
           <Pencil className="h-4 w-4" /> Editar
         </button>
+        <BotaoMapa local={p} onClick={onMapa} />
         <BotaoConfirmar
           acao={desativarLocal}
           campos={{ id: p.id }}
@@ -374,6 +404,7 @@ function LinhaCapela({
   editando,
   onEditar,
   onFechar,
+  onMapa,
 }: {
   capela: LocalAdmin;
   paroquiaId: number | null;
@@ -381,6 +412,7 @@ function LinhaCapela({
   editando: boolean;
   onEditar: () => void;
   onFechar: () => void;
+  onMapa: () => void;
 }) {
   const [estado, acao, pendente] = useActionState(salvarCapela, undefined);
   useEffect(() => {
@@ -405,6 +437,7 @@ function LinhaCapela({
           <button type="button" className={BTN_PEQ} onClick={onEditar}>
             <Pencil className="h-4 w-4" /> Editar
           </button>
+          <BotaoMapa local={capela} onClick={onMapa} />
           {paroquiaId !== null && (
             <BotaoConfirmar
               acao={removerDaParoquia}

@@ -11,8 +11,12 @@ export type Alteracao =
 const chaveLocal = (l: Pick<LocalEnvio, 'local_id' | 'nome'>) =>
   l.local_id ? `id:${l.local_id}` : `novo:${l.nome.trim().toLowerCase()}`;
 export const chaveMissa = (m: Missa) => `${m.evento}|${m.dia}|${m.hora}`;
+const chaveMarc = (m: Missa) => [...(m.marcadores ?? [])].sort().join(',');
 const mesmosDetalhes = (a: Missa, b: Missa) =>
-  a.transmitida === b.transmitida && a.link_transmissao === b.link_transmissao && a.observacao === b.observacao;
+  a.transmitida === b.transmitida &&
+  a.link_transmissao === b.link_transmissao &&
+  a.observacao === b.observacao &&
+  chaveMarc(a) === chaveMarc(b);
 
 /**
  * Compara a versão de partida (`antes`) com a versão enviada (`depois`).

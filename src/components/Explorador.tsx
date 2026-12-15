@@ -2,7 +2,10 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import dynamic from 'next/dynamic';
-import { Church, Clock, List, LocateFixed, MapPin, Navigation, Radio, Search, Share2, SlidersHorizontal, X } from 'lucide-react';
+import { CalendarPlus, Church, Clock, List, LocateFixed, MapPin, Navigation, Radio, Search, Share2, SlidersHorizontal, X } from 'lucide-react';
+import { baixarIcs, linkGoogleAgenda } from '@/lib/agenda';
+import { MARCADORES, type Marcador } from '@/lib/tipos';
+import ProximasMissas from './ProximasMissas';
 import { NOME_DIA, dataCurta, type Dia, type Evento } from '@/lib/config';
 import type { HorarioPublico } from '@/lib/tipos';
 import { distanciaKm, formatarHora, linkComoChegar, linkSeguro, normalizar } from '@/lib/util';
@@ -52,6 +55,7 @@ export default function Explorador({ horarios, evento }: { horarios: HorarioPubl
   const [localizando, setLocalizando] = useState(false);
   const [agrupar, setAgrupar] = useState<'nenhum' | 'forania' | 'cidade'>('nenhum');
   const [filtrosAbertos, setFiltrosAbertos] = useState(false); // celular
+  const [marcFiltro, setMarcFiltro] = useState<Marcador[]>([]);
   // quantos campos do quadro "Filtros" estão diferentes do padrão (aparece no botão no celular)
   const qtdFiltros = [forania, cidade, periodo !== 'todos', ordem !== 'horario', agrupar !== 'nenhum'].filter(Boolean).length;
 
@@ -72,6 +76,7 @@ export default function Explorador({ horarios, evento }: { horarios: HorarioPubl
       if (dia !== 'todos' && h.dia !== dia) return false;
       if (!noPeriodo(h.hora, periodo)) return false;
       if (soTransmitidas && !h.transmitida) return false;
+      if (marcFiltro.length && !marcFiltro.every((mk) => h.marcadores.includes(mk))) return false;
       if (termo) {
         const alvo = normalizar(`${h.local.nome} ${h.paroquia.nome} ${h.local.endereco} ${h.local.cidade} ${h.local.forania ?? ''} ${h.observacao}`);
         if (!termo.split(/\s+/).every((t) => alvo.includes(t))) return false;
@@ -99,7 +104,13 @@ export default function Explorador({ horarios, evento }: { horarios: HorarioPubl
       return chaveHora(a).localeCompare(chaveHora(b)) || a.local.nome.localeCompare(b.local.nome, 'pt-BR');
     });
     return lista;
-  }, [horarios, q, forania, cidade, dia, periodo, soTransmitidas, posicao, ordem]);
+  }, [horarios, q, forania, cidade, dia, periodo, soTransmitidas, marcFiltro, posicao, ordem]);
+
+  // marcadores que existem nos horários publicados (só mostra o filtro de quem existe)
+  const marcadoresUsados = useMemo(
+    () => (Object.keys(MARCADORES) as Marcador[]).filter((mk) => horarios.some((h) => h.marcadores.includes(mk))),
+    [horarios],
+  );
 
   const pontos: PontoMapa[] = useMemo(
     () =>
@@ -132,9 +143,10 @@ export default function Explorador({ horarios, evento }: { horarios: HorarioPubl
   }, [grupos, agrupar]);
 
   const totalCelebracoes = grupos.reduce((n, g) => n + g.horarios.length, 0);
-  const filtrosAtivos = !!(q || forania || cidade || dia !== 'todos' || periodo !== 'todos' || soTransmitidas);
+  const filtrosAtivos = !!(q || forania || cidade || dia !== 'todos' || periodo !== 'todos' || soTransmitidas || marcFiltro.length);
 
   function limpar() {
+    setMarcFiltro([]);
     setQ('');
     setForania('');
     setCidade('');
@@ -274,6 +286,18 @@ export default function Explorador({ horarios, evento }: { horarios: HorarioPubl
           <button className={`chip ${soTransmitidas ? 'chip-on' : 'chip-off'}`} onClick={() => setSoTransmitidas(!soTransmitidas)}>
             <Radio className="h-4 w-4" /> Transmitidas
           </button>
+          {marcadoresUsados.map((mk) => {
+            const on = marcFiltro.includes(mk);
+            return (
+              <button
+                key={mk}
+                className={`chip ${on ? 'chip-on' : 'chip-off'}`}
+                onClick={() => setMarcFiltro(on ? marcFiltro.filter((x) => x !== mk) : [...marcFiltro, mk])}
+              >
+                {MARCADORES[mk]}
+              </button>
+            );
+          })}
           <button className={`chip ${posicao ? 'chip-on' : 'chip-off'}`} onClick={pertoDeMim} disabled={localizando}>
             <LocateFixed className="h-4 w-4" /> {localizando ? 'Localizando…' : 'Perto de mim'}
           </button>
@@ -288,6 +312,16 @@ export default function Explorador({ horarios, evento }: { horarios: HorarioPubl
           </span>
         </div>
       </div>
+
+      <ProximasMissas
+        grupos={grupos}
+        evento={evento}
+        onVer={(id) => {
+          setSelecionado(id);
+          setAba('lista');
+          setTimeout(() => document.getElementById(`local-${id}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 60);
+        }}
+      />
 
       <p className="mt-3 text-center text-xs text-slate-500 sm:hidden">
         {grupos.length} {grupos.length === 1 ? 'local' : 'locais'} · {totalCelebracoes} {totalCelebracoes === 1 ? 'celebração' : 'celebrações'}
@@ -348,6 +382,60 @@ export default function Explorador({ horarios, evento }: { horarios: HorarioPubl
   );
 }
 
+/** Horário clicável: mostra os marcadores e abre as opções de "Adicionar à agenda". */
+function ChipHorario({ h, local }: { h: HorarioPublico; local: HorarioPublico['local'] }) {
+  const [aberto, setAberto] = useState(false);
+  const dados = { evento: h.evento, dia: h.dia, hora: h.hora, local: local.nome, endereco: local.endereco, cidade: local.cidade, observacao: h.observacao };
+  return (
+    <div className="relative">
+      <button
+        type="button"
+        onClick={() => setAberto(!aberto)}
+        aria-expanded={aberto}
+        title="Adicionar à agenda"
+        className="inline-flex items-center gap-1.5 rounded-lg border border-azul-200 bg-azul-50 px-3 py-1.5 font-semibold text-azul-700 hover:border-azul-500"
+      >
+        <Clock className="h-3.5 w-3.5" />
+        {formatarHora(h.hora)}
+        {h.transmitida && <Radio className="h-3.5 w-3.5 text-pink-600" aria-label="transmitida" />}
+        {h.marcadores.map((mk) => (
+          <span key={mk} className="rounded bg-white px-1.5 py-0.5 text-[11px] font-medium text-vinho-600">
+            {MARCADORES[mk]}
+          </span>
+        ))}
+        <CalendarPlus className="h-3.5 w-3.5 opacity-60" />
+      </button>
+      {aberto && (
+        <>
+          <button type="button" className="fixed inset-0 z-[650] cursor-default" aria-label="Fechar" onClick={() => setAberto(false)} />
+          <div className="absolute left-0 top-full z-[660] mt-1 w-56 rounded-xl border border-slate-200 bg-white p-1 text-sm shadow-xl">
+            <p className="px-3 py-1.5 text-xs text-slate-500">Adicionar à agenda (lembrete 1 h antes)</p>
+            <button
+              type="button"
+              className="block w-full rounded-lg px-3 py-2 text-left hover:bg-slate-50"
+              onClick={() => {
+                baixarIcs(dados);
+                setAberto(false);
+              }}
+            >
+              📱 Celular (iPhone/Android)
+            </button>
+            <a
+              className="block rounded-lg px-3 py-2 hover:bg-slate-50"
+              href={linkGoogleAgenda(dados)}
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={() => setAberto(false)}
+            >
+              📅 Google Agenda
+            </a>
+          </div>
+        </>
+      )}
+    </div>
+  );
+}
+
 function Cartao({ grupo, evento, ativo, onVerNoMapa }: { grupo: Grupo; evento: Evento; ativo: boolean; onVerNoMapa: () => void }) {
   const { local, paroquia, horarios, distancia } = grupo;
   const porDia = (['vespera', 'dia'] as const).map((d) => ({ d, hs: horarios.filter((h) => h.dia === d) })).filter((x) => x.hs.length);
@@ -403,15 +491,7 @@ function Cartao({ grupo, evento, ativo, onVerNoMapa }: { grupo: Grupo; evento: E
             </p>
             <div className="mt-1.5 flex flex-wrap gap-2">
               {hs.map((h) => (
-                <span
-                  key={h.id}
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-azul-200 bg-azul-50 px-3 py-1.5 font-semibold text-azul-700"
-                  title={h.transmitida ? 'Missa transmitida' : undefined}
-                >
-                  <Clock className="h-3.5 w-3.5" />
-                  {formatarHora(h.hora)}
-                  {h.transmitida && <Radio className="h-3.5 w-3.5 text-pink-600" />}
-                </span>
+                <ChipHorario key={h.id} h={h} local={local} />
               ))}
             </div>
           </div>

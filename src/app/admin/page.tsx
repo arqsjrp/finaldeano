@@ -1,14 +1,18 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { Pencil, Trash2 } from 'lucide-react';
+import { DatabaseBackup, FileSpreadsheet, Pencil, Printer, Trash2 } from 'lucide-react';
 import BotaoAtualizar from '@/components/BotaoAtualizar';
 import { listarAtividades, type Atividade } from '@/lib/atividades';
+import { headers } from 'next/headers';
+import { Suspense } from 'react';
 import BotaoConfirmar from './BotaoConfirmar';
+import BotaoCopiar from './BotaoCopiar';
+import AlertaPendentes from './AlertaPendentes';
 import { eAdmin } from '@/lib/admin-auth';
 import { NOME_DIA, NOME_EVENTO, dataCurta, eventoAtual } from '@/lib/config';
 import { aplicarAlteracoes, type Alteracao } from '@/lib/alteracoes';
 import { listarEnvios, listarParoquias, paroquiasQueEnviaram, versaoPublicada } from '@/lib/dados';
-import type { DadosEnvio, Envio, Local, Missa } from '@/lib/tipos';
+import { MARCADORES, type DadosEnvio, type Envio, type Local, type Missa } from '@/lib/tipos';
 import { formatarHora } from '@/lib/util';
 import { aprovar, despublicar, excluirEnvio, rejeitar, sair } from './actions';
 import Login from './Login';
@@ -33,6 +37,15 @@ const CATEGORIAS: { v: string; rotulo: string; cor: string }[] = [
   { v: 'forania', rotulo: 'Foranias', cor: 'bg-sky-50 text-sky-800' },
 ];
 
+/** Link do WhatsApp com a mensagem pronta. Aceita (17) 3264-1144, 17 99999-9999 etc. */
+function linkWhatsApp(telefone: string, texto: string): string | null {
+  let n = (telefone ?? '').replace(/\D/g, '');
+  if (n.startsWith('0')) n = n.slice(1);
+  if (n.length === 10 || n.length === 11) n = `55${n}`;
+  if (n.length < 12) return null;
+  return `https://wa.me/${n}?text=${encodeURIComponent(texto)}`;
+}
+
 const dataHora = (s: string) =>
   new Date(s).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short', timeZone: 'America/Sao_Paulo' });
 
@@ -51,6 +64,9 @@ export default async function PaginaAdmin({
 
   return (
     <main className="min-h-dvh bg-creme-50">
+      <Suspense>
+        <AlertaPendentes inicial={pendentes.length} />
+      </Suspense>
       <header className="border-b border-slate-200 bg-white">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-3 px-4 py-4 sm:px-6">
           <h1 className="font-serif text-xl">Administração · Natal e Ano Novo</h1>
@@ -73,6 +89,15 @@ export default async function PaginaAdmin({
             <Link className="btn btn-sec" href="/cadastro" target="_blank">
               Formulário
             </Link>
+            <a className="btn btn-sec" href="/api/admin/exportar?evento=todos">
+              <FileSpreadsheet className="h-4 w-4" /> Excel
+            </a>
+            <Link className="btn btn-sec" href="/imprimir" target="_blank">
+              <Printer className="h-4 w-4" /> Imprimir lista
+            </Link>
+            <a className="btn btn-sec" href="/api/admin/backup" title="Baixa um arquivo com todos os dados do banco">
+              <DatabaseBackup className="h-4 w-4" /> Cópia de segurança
+            </a>
             <BotaoAtualizar />
             <form action={sair}>
               <button className="btn btn-sec">Sair</button>
@@ -232,11 +257,23 @@ async function Faltando() {
   const [{ paroquias }, enviaram] = await Promise.all([listarParoquias(), paroquiasQueEnviaram()]);
   const faltam = paroquias.filter((p) => !enviaram.has(p.id));
   if (!faltam.length) return <Vazio texto="Todas as paróquias já enviaram horários." />;
+
+  const h = await headers();
+  const urlCadastro = `${h.get('x-forwarded-proto') ?? 'https'}://${h.get('host')}/cadastro`;
+  const natal = eventoAtual() === 'natal';
+  const mensagem = (nome?: string) =>
+    `Olá! A Arquidiocese de São José do Rio Preto está reunindo os horários das missas de ${natal ? 'Natal e Ano Novo' : 'Ano Novo'} para divulgar no site.\n\n` +
+    `Por favor, informe os horários${nome ? ` da ${nome}` : ' da sua paróquia'} e das capelas neste link:\n${urlCadastro}\n\n` +
+    'Leva poucos minutos e pode ser corrigido depois. Obrigado e feliz Natal!';
+
   return (
     <div className="vidro overflow-x-auto rounded-2xl">
-      <p className="p-4 text-sm text-slate-500">
-        {faltam.length} de {paroquias.length} paróquias ainda não enviaram.
-      </p>
+      <div className="flex flex-wrap items-center gap-3 p-4">
+        <p className="flex-1 text-sm text-slate-500">
+          {faltam.length} de {paroquias.length} paróquias ainda não enviaram. “Lembrar no WhatsApp” abre a conversa com a mensagem pronta.
+        </p>
+        <BotaoCopiar texto={mensagem()} rotulo="Copiar mensagem para grupos" />
+      </div>
       <table className="w-full text-left text-sm">
         <thead className="text-xs uppercase text-slate-500">
           <tr>
@@ -254,10 +291,22 @@ async function Faltando() {
               <td className="px-4 py-2 text-slate-600">{p.cidade}</td>
               <td className="px-4 py-2 text-slate-600">{p.forania}</td>
               <td className="px-4 py-2 text-slate-600">{p.telefone}</td>
-              <td className="px-4 py-2 text-right">
-                <Link className="text-azul-700 hover:underline" href={`/admin/editar?paroquia=${p.id}`}>
-                  Cadastrar horários
-                </Link>
+              <td className="px-4 py-2">
+                <div className="flex flex-wrap justify-end gap-x-4 gap-y-1">
+                  {linkWhatsApp(p.telefone, mensagem(p.nome)) && (
+                    <a
+                      className="font-medium text-pinho-600 hover:underline"
+                      href={linkWhatsApp(p.telefone, mensagem(p.nome))!}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      Lembrar no WhatsApp
+                    </a>
+                  )}
+                  <Link className="text-azul-700 hover:underline" href={`/admin/editar?paroquia=${p.id}`}>
+                    Cadastrar horários
+                  </Link>
+                </div>
               </td>
             </tr>
           ))}
@@ -325,6 +374,7 @@ function Mudancas({ lista }: { lista: Alteracao[] }) {
 function descreverDetalhes(m: Missa): string {
   const partes = [];
   if (m.transmitida) partes.push(`transmitida${m.link_transmissao ? `: ${m.link_transmissao}` : ''}`);
+  if (m.marcadores?.length) partes.push(m.marcadores.map((x) => MARCADORES[x] ?? x).join(', '));
   if (m.observacao) partes.push(`"${m.observacao}"`);
   return partes.join(', ') || 'sem observação';
 }

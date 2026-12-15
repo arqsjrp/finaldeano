@@ -21,6 +21,9 @@ const enxuto = (l: Local): LocalAdmin => ({
   endereco: l.endereco,
   telefone: l.telefone,
   paroquia_id: l.paroquia_id,
+  lat: l.lat,
+  lng: l.lng,
+  geo_aprox: l.geo_aprox,
 });
 
 export default async function PaginaLocais() {

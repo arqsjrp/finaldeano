@@ -261,6 +261,30 @@ export async function salvarParoquia(_e: ResultadoLocal | undefined, form: FormD
   return { ok: true, msg: 'Paróquia salva.' };
 }
 
+/** Grava a posição exata (arrastada no mapa) de uma paróquia ou capela. */
+export async function salvarPosicao(id: number, lat: number, lng: number): Promise<ResultadoLocal> {
+  await exigirAdmin();
+  if (!Number.isInteger(id) || id <= 0) return { ok: false, msg: 'Local inválido.' };
+  // limite da região da Arquidiocese (com folga), para evitar clique errado em outro estado
+  if (!(lat > -22.5 && lat < -19 && lng > -51.5 && lng < -47.5)) return { ok: false, msg: 'Ponto fora da região da Arquidiocese.' };
+  const { data: l } = await db().from('locais').select('nome,cidade,tipo,lat,lng').eq('id', id).maybeSingle();
+  if (!l) return { ok: false, msg: 'Local não encontrado.' };
+  const { error } = await db()
+    .from('locais')
+    .update({ lat: Number(lat.toFixed(6)), lng: Number(lng.toFixed(6)), geo_aprox: false })
+    .eq('id', id);
+  if (error) return { ok: false, msg: error.message };
+  await registrar(
+    l.tipo === 'paroquia' ? 'paroquia' : 'capela',
+    'posicao ajustada',
+    `Ajustou no mapa a posição da ${l.tipo === 'paroquia' ? 'paróquia' : 'capela'} ${l.nome} (${l.cidade}).`,
+    { local_id: id, antes: l.lat ? { lat: l.lat, lng: l.lng } : null, depois: { lat, lng } },
+  );
+  revalidatePath('/admin/locais');
+  revalidatePath('/');
+  return { ok: true, msg: 'Posição salva.' };
+}
+
 /** Tira a capela da paróquia (ela volta para "sem paróquia"). Os horários dela saem do site. */
 export async function removerDaParoquia(form: FormData) {
   await exigirAdmin();

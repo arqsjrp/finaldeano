@@ -51,7 +51,7 @@ const hhmm = (t: string) => t.slice(0, 5);
 export async function versaoPublicada(paroquiaId: number): Promise<DadosEnvio> {
   const { data, error } = await db()
     .from('horarios')
-    .select('local_id,evento,dia,hora,transmitida,link_transmissao,observacao,locais!horarios_local_id_fkey(nome,endereco)')
+    .select('local_id,evento,dia,hora,transmitida,link_transmissao,observacao,marcadores,locais!horarios_local_id_fkey(nome,endereco)')
     .eq('paroquia_id', paroquiaId)
     .order('hora');
   if (error) throw error;
@@ -69,6 +69,7 @@ export async function versaoPublicada(paroquiaId: number): Promise<DadosEnvio> {
       transmitida: h.transmitida,
       link_transmissao: h.link_transmissao,
       observacao: h.observacao,
+      marcadores: h.marcadores ?? [],
     });
   }
   return { locais: [...porLocal.values()] };
@@ -135,7 +136,7 @@ export async function horariosPublicos(evento: Evento): Promise<HorarioPublico[]
   const { data, error } = await db()
     .from('horarios')
     .select(
-      `id,evento,dia,hora,transmitida,link_transmissao,observacao,
+      `id,evento,dia,hora,transmitida,link_transmissao,observacao,marcadores,
        local:locais!horarios_local_id_fkey!inner(${CAMPOS_LOCAL}),
        paroquia:locais!horarios_paroquia_id_fkey!inner(id,nome)`,
     )
@@ -146,7 +147,7 @@ export async function horariosPublicos(evento: Evento): Promise<HorarioPublico[]
     .order('hora')
     .limit(5000);
   if (error) throw error;
-  return (data as any[]).map((h) => ({ ...h, hora: hhmm(h.hora) }));
+  return (data as any[]).map((h) => ({ ...h, hora: hhmm(h.hora), marcadores: h.marcadores ?? [] }));
 }
 
 export async function listarEnvios(status: Envio['status'][]): Promise<(Envio & { paroquia: Local })[]> {

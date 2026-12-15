@@ -37,6 +37,15 @@ html {
   scroll-behavior: smooth;
 }
 
+@media print {
+  body {
+    background: #fff !important;
+  }
+  @page {
+    margin: 12mm;
+  }
+}
+
 body {
   @apply bg-creme-50 text-slate-800 antialiased;
 }

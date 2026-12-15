@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { ANO_NATAL } from '@/lib/config';
+import { ANO_NATAL, eventoAtual } from '@/lib/config';
 import { listarParoquias } from '@/lib/dados';
 import Cabecalho from '@/components/Cabecalho';
 import FormCadastro from '@/components/FormCadastro';
@@ -19,7 +19,7 @@ export default async function PaginaCadastro() {
           <div className="relative mx-auto max-w-4xl px-4 pb-10 pt-8 sm:px-6">
             <p className="text-xs font-medium uppercase tracking-[0.25em] text-dourado-300 sm:text-sm">Cadastro das paróquias</p>
             <h1 className="mt-2 font-serif text-2xl font-semibold sm:text-4xl">
-              Horários de Natal {ANO_NATAL} e Ano Novo {ANO_NATAL + 1}
+              {eventoAtual() === 'natal' ? `Horários de Natal ${ANO_NATAL} e Ano Novo ${ANO_NATAL + 1}` : `Horários de Ano Novo ${ANO_NATAL + 1}`}
             </h1>
             <p className="mt-3 text-white/85">
               Informe os horários das missas da paróquia e das capelas. Depois de conferidos pela Arquidiocese, eles aparecem no site de

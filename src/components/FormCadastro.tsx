@@ -2,9 +2,9 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import { Check, ChevronDown, Copy, Loader2, MapPin, Plus, Radio, Search, Trash2 } from 'lucide-react';
-import { BLOCOS, NOME_DIA, NOME_EVENTO, dataCurta, type Dia, type Evento } from '@/lib/config';
+import { BLOCOS, NOME_DIA, NOME_EVENTO, dataCurta, eventoAtual, type Dia, type Evento } from '@/lib/config';
 import type { ParoquiaComCapelas } from '@/lib/dados';
-import type { DadosEnvio, Local, Missa } from '@/lib/tipos';
+import { MARCADORES, type DadosEnvio, type Local, type Marcador, type Missa } from '@/lib/tipos';
 import { normalizar } from '@/lib/util';
 
 type MissaForm = Missa & { k: string };
@@ -28,6 +28,7 @@ const missaVazia = (evento: Evento, dia: Dia): MissaForm => ({
   transmitida: false,
   link_transmissao: '',
   observacao: '',
+  marcadores: [],
 });
 
 function montarLocais(p: ParoquiaComCapelas, versao: DadosEnvio, todos: Local[]): LocalForm[] {
@@ -56,7 +57,7 @@ function montarLocais(p: ParoquiaComCapelas, versao: DadosEnvio, todos: Local[])
       base.push(alvo);
     }
     if (lv.endereco) alvo.endereco = lv.endereco;
-    alvo.missas = lv.missas.map((m) => ({ ...m, k: novaChave() }));
+    alvo.missas = lv.missas.map((m) => ({ ...m, marcadores: m.marcadores ?? [], k: novaChave() }));
     alvo.aberto = true;
   }
   return base;
@@ -88,6 +89,9 @@ export default function FormCadastro({
   const [enviado, setEnviado] = useState(false);
   const [novoNome, setNovoNome] = useState('');
   const [origemEnvio, setOrigemEnvio] = useState<string | null>(null);
+
+  // a partir de 26/12 as paróquias só informam o Ano Novo (o Natal já passou); o admin continua vendo os dois
+  const eventosVisiveis: Evento[] = admin || eventoAtual() === 'natal' ? ['natal', 'ano_novo'] : ['ano_novo'];
 
   const todosLocais = useMemo(() => [...paroquias.flatMap((p) => [p, ...p.capelas]), ...capelasSemVinculo], [paroquias, capelasSemVinculo]);
 
@@ -152,7 +156,16 @@ export default function FormCadastro({
       const semAnoNovo = l.missas.filter((m) => m.evento !== 'ano_novo');
       return {
         ...l,
-        missas: [...semAnoNovo, ...natal.map((m) => ({ ...m, k: novaChave(), evento: 'ano_novo' as const, observacao: '' }))],
+        missas: [
+          ...semAnoNovo,
+          ...natal.map((m) => ({
+            ...m,
+            k: novaChave(),
+            evento: 'ano_novo' as const,
+            observacao: '',
+            marcadores: m.marcadores.filter((x) => x !== 'missa_galo'),
+          })),
+        ],
       };
     });
   }
@@ -377,11 +390,11 @@ export default function FormCadastro({
                       )}
                     </label>
 
-                    {(['natal', 'ano_novo'] as const).map((ev) => (
+                    {eventosVisiveis.map((ev) => (
                       <div key={ev} className={`rounded-xl border p-4 ${ev === 'natal' ? 'border-vinho-200 bg-vinho-50' : 'border-sky-200 bg-sky-50'}`}>
                         <div className="flex flex-wrap items-center justify-between gap-2">
                           <h3 className="font-serif text-lg">{NOME_EVENTO[ev]}</h3>
-                          {ev === 'ano_novo' && l.missas.some((m) => m.evento === 'natal' && m.hora) && (
+                          {ev === 'ano_novo' && eventosVisiveis.includes('natal') && l.missas.some((m) => m.evento === 'natal' && m.hora) && (
                             <button type="button" className="text-xs text-sky-700 hover:underline" onClick={() => copiarNatalParaAnoNovo(l.k)}>
                               <Copy className="mr-1 inline h-3.5 w-3.5" />
                               Usar os mesmos horários do Natal
@@ -436,9 +449,32 @@ export default function FormCadastro({
                                           onChange={(e) => atualizarMissa(l.k, m.k, { link_transmissao: e.target.value })}
                                         />
                                       )}
+                                      <div className="mt-2 flex flex-wrap gap-1.5">
+                                        {(Object.keys(MARCADORES) as Marcador[])
+                                          .filter((mk) => mk !== 'missa_galo' || (ev === 'natal' && dia === 'vespera'))
+                                          .map((mk) => {
+                                            const on = m.marcadores.includes(mk);
+                                            return (
+                                              <button
+                                                key={mk}
+                                                type="button"
+                                                aria-pressed={on}
+                                                className={`chip px-2.5 py-1 text-xs ${on ? 'chip-on' : 'chip-off'}`}
+                                                onClick={() =>
+                                                  atualizarMissa(l.k, m.k, {
+                                                    marcadores: on ? m.marcadores.filter((x) => x !== mk) : [...m.marcadores, mk],
+                                                  })
+                                                }
+                                              >
+                                                {on && <Check className="h-3 w-3" />}
+                                                {MARCADORES[mk]}
+                                              </button>
+                                            );
+                                          })}
+                                      </div>
                                       <input
                                         className="campo mt-2"
-                                        placeholder="Observação (ex.: Missa do Galo, com coral, cantata, procissão…)"
+                                        placeholder="Observação (ex.: cantata, procissão, bênção das famílias…)"
                                         value={m.observacao}
                                         maxLength={500}
                                         onChange={(e) => atualizarMissa(l.k, m.k, { observacao: e.target.value })}

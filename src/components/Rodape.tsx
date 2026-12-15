@@ -12,9 +12,14 @@ export default function Rodape() {
             OpenStreetMap.
           </p>
         </div>
-        <a href="https://arquidiocesesjrp.org.br/" className="text-xs font-semibold text-dourado-300 hover:underline">
-          arquidiocesesjrp.org.br
-        </a>
+        <div className="flex flex-col items-center gap-1 text-xs font-semibold sm:items-end">
+          <a href="/imprimir" className="text-white/80 hover:underline">
+            Lista para imprimir
+          </a>
+          <a href="https://arquidiocesesjrp.org.br/" className="text-dourado-300 hover:underline">
+            arquidiocesesjrp.org.br
+          </a>
+        </div>
       </div>
     </footer>
   );

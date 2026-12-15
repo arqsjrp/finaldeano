@@ -21,7 +21,16 @@ export type Missa = {
   transmitida: boolean;
   link_transmissao: string;
   observacao: string;
+  marcadores: Marcador[];
 };
+
+export const MARCADORES = {
+  missa_galo: 'Missa do Galo',
+  libras: 'Com Libras',
+  acessivel: 'Acessível (cadeirantes)',
+  coral: 'Com coral/cantata',
+} as const;
+export type Marcador = keyof typeof MARCADORES;
 
 export type LocalEnvio = {
   local_id: number | null; // null = local novo informado pela paróquia
@@ -56,6 +65,7 @@ export type HorarioPublico = {
   transmitida: boolean;
   link_transmissao: string;
   observacao: string;
+  marcadores: Marcador[];
   local: Pick<Local, 'id' | 'tipo' | 'nome' | 'cidade' | 'forania' | 'endereco' | 'telefone' | 'lat' | 'lng' | 'geo_aprox'>;
   paroquia: { id: number; nome: string };
 };

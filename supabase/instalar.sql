@@ -82,11 +82,13 @@ create policy "leitura publica horarios" on public.horarios for select using (tr
 alter table public.envios add column if not exists alteracoes jsonb not null default '[]';
 alter table public.envios add column if not exists origem_envio_id uuid;
 create unique index if not exists horarios_unico on public.horarios (local_id, evento, dia, hora);
+-- marcadores da missa: missa_galo, libras, acessivel, coral
+alter table public.horarios add column if not exists marcadores text[] not null default '{}';
 
 -- Aprova um envio aplicando SOMENTE as alterações dele por cima do que já está publicado.
 -- O que a paróquia não mexeu continua como está. Tudo numa transação.
 --   adicionada -> insere o horário (se já existir no mesmo dia/hora, atualiza os detalhes)
---   alterada   -> atualiza transmissão/link/observação
+--   alterada   -> atualiza transmissão/link/observação/marcadores
 --   removida   -> apaga o horário
 --   endereco   -> atualiza o endereço do local (o ponto do mapa é recalculado depois)
 create or replace function public.aprovar_envio(p_envio uuid)
@@ -163,13 +165,16 @@ begin
 
     else -- adicionada / alterada
       v_m := case when v_alt ->> 'tipo' = 'alterada' then v_alt -> 'depois' else v_alt -> 'missa' end;
-      insert into public.horarios (paroquia_id, local_id, evento, dia, hora, transmitida, link_transmissao, observacao, envio_id)
+      insert into public.horarios (paroquia_id, local_id, evento, dia, hora, transmitida, link_transmissao, observacao, marcadores, envio_id)
       values (v_envio.paroquia_id, v_local_id, v_m ->> 'evento', v_m ->> 'dia', (v_m ->> 'hora')::time,
               coalesce((v_m ->> 'transmitida')::boolean, false),
-              coalesce(v_m ->> 'link_transmissao', ''), coalesce(v_m ->> 'observacao', ''), v_envio.id)
+              coalesce(v_m ->> 'link_transmissao', ''), coalesce(v_m ->> 'observacao', ''),
+              coalesce((select array_agg(x) from jsonb_array_elements_text(v_m -> 'marcadores') x), '{}'),
+              v_envio.id)
       on conflict (local_id, evento, dia, hora) do update
         set transmitida = excluded.transmitida, link_transmissao = excluded.link_transmissao,
-            observacao = excluded.observacao, envio_id = excluded.envio_id, paroquia_id = excluded.paroquia_id;
+            observacao = excluded.observacao, marcadores = excluded.marcadores,
+            envio_id = excluded.envio_id, paroquia_id = excluded.paroquia_id;
     end if;
   end loop;
 
