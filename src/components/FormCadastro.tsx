@@ -86,7 +86,6 @@ export default function FormCadastro({
   const [enviando, setEnviando] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
   const [enviado, setEnviado] = useState(false);
-  const [novoLocal, setNovoLocal] = useState('');
   const [novoNome, setNovoNome] = useState('');
   const [origemEnvio, setOrigemEnvio] = useState<string | null>(null);
 
@@ -158,24 +157,22 @@ export default function FormCadastro({
     });
   }
 
+  /** local digitado pela paróquia (não existe no cadastro) */
   function adicionarLocal() {
-    if (!paroquia) return;
-    if (novoLocal === 'outro') {
-      if (novoNome.trim().length < 3) return;
-      setLocais((ls) => [
-        ...ls,
-        { k: novaChave(), local_id: null, tipo: 'capela', nome: novoNome.trim(), endereco: '', missas: [missaVazia('natal', 'vespera')], aberto: true },
-      ]);
-    } else {
-      const c = capelasSemVinculo.find((x) => x.id === Number(novoLocal));
-      if (!c) return;
-      setLocais((ls) => [
-        ...ls,
-        { k: novaChave(), local_id: c.id, tipo: 'capela', nome: c.nome, endereco: c.endereco, missas: [missaVazia('natal', 'vespera')], aberto: true },
-      ]);
-    }
-    setNovoLocal('');
+    if (!paroquia || novoNome.trim().length < 3) return;
+    setLocais((ls) => [
+      ...ls,
+      { k: novaChave(), local_id: null, tipo: 'capela', nome: novoNome.trim(), endereco: '', missas: [missaVazia('natal', 'vespera')], aberto: true },
+    ]);
     setNovoNome('');
+  }
+
+  /** capela que ainda não tem paróquia definida e que a paróquia diz ser sua */
+  function adicionarCapela(c: Local) {
+    setLocais((ls) => [
+      ...ls,
+      { k: novaChave(), local_id: c.id, tipo: 'capela', nome: c.nome, endereco: c.endereco, missas: [missaVazia('natal', 'vespera')], aberto: true },
+    ]);
   }
 
   const capelasDisponiveis = capelasSemVinculo
@@ -462,7 +459,7 @@ export default function FormCadastro({
                       </div>
                     ))}
 
-                    {l.local_id === null && (
+                    {(l.local_id === null || capelasSemVinculo.some((c) => c.id === l.local_id)) && (
                       <button
                         type="button"
                         className="text-sm text-red-600 hover:underline"
@@ -476,23 +473,53 @@ export default function FormCadastro({
               </div>
             ))}
 
-            {/* adicionar local que não está na lista */}
+            {/* capelas que ainda não têm paróquia definida */}
+            {capelasDisponiveis.length > 0 && (
+              <div className="vidro rounded-2xl border-vinho-200 p-4 sm:p-5">
+                <p className="text-sm font-semibold text-vinho-600">Capelas ainda sem paróquia definida</p>
+                <p className="mt-1 text-xs text-slate-500">
+                  Se alguma destas capelas pertence à sua paróquia, clique em “É da nossa paróquia” e informe os horários dela. O vínculo é
+                  confirmado pela Arquidiocese na aprovação.
+                </p>
+                <ul className="mt-3 divide-y divide-slate-100">
+                  {capelasDisponiveis.map((c) => {
+                    const mesmaCidade = c.cidade === paroquia.cidade;
+                    return (
+                      <li key={c.id} className="flex flex-wrap items-center gap-3 py-2.5">
+                        <div className="min-w-0 flex-1">
+                          <p className="font-medium">
+                            {c.nome}
+                            {mesmaCidade && (
+                              <span className="ml-2 rounded-full bg-azul-50 px-2 py-0.5 text-xs font-semibold text-azul-700">mesma cidade</span>
+                            )}
+                          </p>
+                          <p className="text-xs text-slate-500">
+                            {c.cidade}
+                            {c.endereco && ` · ${c.endereco}`}
+                          </p>
+                        </div>
+                        <button type="button" className="btn btn-sec px-3 py-1.5" onClick={() => adicionarCapela(c)}>
+                          <Plus className="h-4 w-4" /> É da nossa paróquia
+                        </button>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </div>
+            )}
+
+            {/* local que não está em lista nenhuma */}
             <div className="vidro rounded-2xl p-4 sm:p-5">
-              <p className="text-sm font-medium">Falta alguma capela ou local de celebração?</p>
+              <p className="text-sm font-medium">Falta algum outro local de celebração?</p>
               <div className="mt-3 flex flex-col gap-2 sm:flex-row">
-                <select className="campo sm:flex-1" value={novoLocal} onChange={(e) => setNovoLocal(e.target.value)}>
-                  <option value="">Escolha…</option>
-                  {capelasDisponiveis.map((c) => (
-                    <option key={c.id} value={c.id}>
-                      {c.nome} – {c.cidade}
-                    </option>
-                  ))}
-                  <option value="outro">Outro local (digitar o nome)</option>
-                </select>
-                {novoLocal === 'outro' && (
-                  <input className="campo sm:flex-1" placeholder="Nome do local" value={novoNome} maxLength={200} onChange={(e) => setNovoNome(e.target.value)} />
-                )}
-                <button type="button" className="btn btn-sec" onClick={adicionarLocal} disabled={!novoLocal || (novoLocal === 'outro' && novoNome.trim().length < 3)}>
+                <input
+                  className="campo sm:flex-1"
+                  placeholder="Nome do local (ex.: Capela Santa Luzia, Salão comunitário)"
+                  value={novoNome}
+                  maxLength={200}
+                  onChange={(e) => setNovoNome(e.target.value)}
+                />
+                <button type="button" className="btn btn-sec" onClick={adicionarLocal} disabled={novoNome.trim().length < 3}>
                   <Plus className="h-4 w-4" /> Adicionar
                 </button>
               </div>
