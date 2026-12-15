@@ -20,6 +20,19 @@ type Paroquia = LocalAdmin & { capelas: LocalAdmin[] };
 
 const BTN_PEQ = 'btn btn-sec px-3 py-1.5';
 
+type Situacao = 'todas' | 'sem_endereco' | 'sem_capelas' | 'sem_telefone';
+type Agrupar = 'forania' | 'cidade' | 'nenhum';
+type Ordem = 'nome' | 'cidade' | 'capelas';
+
+function Campo({ rotulo, children }: { rotulo: string; children: React.ReactNode }) {
+  return (
+    <label className="block">
+      <span className="mb-1 block text-xs font-medium text-slate-500">{rotulo}</span>
+      {children}
+    </label>
+  );
+}
+
 export default function GerenciarLocais({
   paroquias,
   semParoquia,
@@ -33,16 +46,54 @@ export default function GerenciarLocais({
 }) {
   const [busca, setBusca] = useState('');
   const [editando, setEditando] = useState<number | null>(null);
+  const [fForania, setFForania] = useState('');
+  const [fCidade, setFCidade] = useState('');
+  const [situacao, setSituacao] = useState<Situacao>('todas');
+  const [agrupar, setAgrupar] = useState<Agrupar>('forania');
+  const [ordem, setOrdem] = useState<Ordem>('nome');
+
+  const cidades = useMemo(() => [...new Set(paroquias.map((p) => p.cidade))].sort((a, b) => a.localeCompare(b, 'pt-BR')), [paroquias]);
+  const listaForanias = useMemo(
+    () => [...new Set(paroquias.map((p) => p.forania ?? 'Sem forania'))].sort((a, b) => a.localeCompare(b, 'pt-BR')),
+    [paroquias],
+  );
 
   const filtradas = useMemo(() => {
     const t = normalizar(busca.trim());
-    if (!t) return paroquias;
-    const termos = t.split(/\s+/);
-    return paroquias.filter((p) => {
+    const termos = t ? t.split(/\s+/) : [];
+    const lista = paroquias.filter((p) => {
+      if (fForania && (p.forania ?? 'Sem forania') !== fForania) return false;
+      if (fCidade && p.cidade !== fCidade) return false;
+      if (situacao === 'sem_endereco' && p.endereco && p.capelas.every((c) => c.endereco)) return false;
+      if (situacao === 'sem_capelas' && p.capelas.length) return false;
+      if (situacao === 'sem_telefone' && p.telefone) return false;
+      if (!termos.length) return true;
       const alvo = normalizar(`${p.nome} ${p.cidade} ${p.forania ?? ''} ${p.capelas.map((c) => c.nome).join(' ')}`);
       return termos.every((x) => alvo.includes(x));
     });
-  }, [busca, paroquias]);
+    const porNome = (a: Paroquia, b: Paroquia) => a.nome.localeCompare(b.nome, 'pt-BR');
+    lista.sort((a, b) => {
+      if (ordem === 'cidade') return a.cidade.localeCompare(b.cidade, 'pt-BR') || porNome(a, b);
+      if (ordem === 'capelas') return b.capelas.length - a.capelas.length || porNome(a, b);
+      return porNome(a, b);
+    });
+    return lista;
+  }, [busca, paroquias, fForania, fCidade, situacao, ordem]);
+
+  const grupos = useMemo(() => {
+    if (agrupar === 'nenhum') return [{ titulo: '', itens: filtradas }];
+    const mapa = new Map<string, Paroquia[]>();
+    for (const p of filtradas) {
+      const k = agrupar === 'forania' ? (p.forania ?? 'Sem forania') : p.cidade;
+      mapa.set(k, [...(mapa.get(k) ?? []), p]);
+    }
+    return [...mapa.entries()]
+      .sort((a, b) => a[0].localeCompare(b[0], 'pt-BR'))
+      .map(([k, itens]) => ({ titulo: agrupar === 'forania' && k !== 'Sem forania' ? `Forania ${k}` : k, itens }));
+  }, [filtradas, agrupar]);
+
+  const totalCapelas = filtradas.reduce((n, p) => n + p.capelas.length, 0);
+  const filtrando = !!(busca || fForania || fCidade || situacao !== 'todas');
 
   const opcoes = useMemo(
     () => [...paroquias].sort((a, b) => a.cidade.localeCompare(b.cidade, 'pt-BR') || a.nome.localeCompare(b.nome, 'pt-BR')),
@@ -74,7 +125,52 @@ export default function GerenciarLocais({
         />
       </label>
 
-      {semParoquia.length > 0 && !busca && (
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
+        <Campo rotulo="Forania">
+          <select className="campo" value={fForania} onChange={(e) => setFForania(e.target.value)}>
+            <option value="">Todas</option>
+            {listaForanias.map((f) => (
+              <option key={f} value={f}>
+                {f}
+              </option>
+            ))}
+          </select>
+        </Campo>
+        <Campo rotulo="Cidade">
+          <select className="campo" value={fCidade} onChange={(e) => setFCidade(e.target.value)}>
+            <option value="">Todas</option>
+            {cidades.map((c) => (
+              <option key={c} value={c}>
+                {c}
+              </option>
+            ))}
+          </select>
+        </Campo>
+        <Campo rotulo="Situação">
+          <select className="campo" value={situacao} onChange={(e) => setSituacao(e.target.value as Situacao)}>
+            <option value="todas">Todas</option>
+            <option value="sem_endereco">Falta endereço</option>
+            <option value="sem_capelas">Sem capelas</option>
+            <option value="sem_telefone">Sem telefone</option>
+          </select>
+        </Campo>
+        <Campo rotulo="Agrupar por">
+          <select className="campo" value={agrupar} onChange={(e) => setAgrupar(e.target.value as Agrupar)}>
+            <option value="forania">Forania</option>
+            <option value="cidade">Cidade</option>
+            <option value="nenhum">Sem agrupar</option>
+          </select>
+        </Campo>
+        <Campo rotulo="Ordenar por">
+          <select className="campo" value={ordem} onChange={(e) => setOrdem(e.target.value as Ordem)}>
+            <option value="nome">Nome</option>
+            <option value="cidade">Cidade</option>
+            <option value="capelas">Mais capelas</option>
+          </select>
+        </Campo>
+      </div>
+
+      {semParoquia.length > 0 && !filtrando && (
         <section className="vidro border-vinho-200 p-5">
           <h2 className="font-serif text-lg text-vinho-600">Capelas sem paróquia ({semParoquia.length})</h2>
           <p className="text-sm text-slate-500">Clique em Editar e escolha a paróquia de cada uma.</p>
@@ -82,11 +178,37 @@ export default function GerenciarLocais({
         </section>
       )}
 
-      <p className="text-sm text-slate-500">
-        {filtradas.length} {filtradas.length === 1 ? 'paróquia' : 'paróquias'}
-      </p>
+      <div className="flex flex-wrap items-center gap-3 text-sm text-slate-500">
+        <span>
+          {filtradas.length} {filtradas.length === 1 ? 'paróquia' : 'paróquias'} · {totalCapelas} {totalCapelas === 1 ? 'capela' : 'capelas'}
+        </span>
+        {filtrando && (
+          <button
+            type="button"
+            className="text-azul-700 hover:underline"
+            onClick={() => {
+              setBusca('');
+              setFForania('');
+              setFCidade('');
+              setSituacao('todas');
+            }}
+          >
+            Limpar filtros
+          </button>
+        )}
+      </div>
 
-      {filtradas.map((p) => (
+      {grupos.map((g) => (
+        <div key={g.titulo || 'todas'} className="space-y-4">
+          {g.titulo && (
+            <h2 className="sticky top-0 z-10 -mx-1 flex items-baseline justify-between border-b-2 border-azul-500 bg-creme-50/95 px-1 pb-1 pt-3 font-serif text-lg text-azul-900 backdrop-blur">
+              {g.titulo}
+              <span className="font-sans text-xs text-slate-500">
+                {g.itens.length} {g.itens.length === 1 ? 'paróquia' : 'paróquias'} · {g.itens.reduce((n, p) => n + p.capelas.length, 0)} capelas
+              </span>
+            </h2>
+          )}
+          {g.itens.map((p) => (
         <section key={p.id} className="vidro p-5">
           <CabecalhoParoquia
             paroquia={p}
@@ -101,9 +223,11 @@ export default function GerenciarLocais({
           </ul>
           <NovaCapela paroquiaId={p.id} />
         </section>
+          ))}
+        </div>
       ))}
 
-      {excluidos.length > 0 && !busca && (
+      {excluidos.length > 0 && !filtrando && (
         <section className="vidro border-dashed p-5">
           <h2 className="font-serif text-lg text-slate-600">Excluídos ({excluidos.length})</h2>
           <p className="text-sm text-slate-500">Estão ocultos no site e no formulário, mas continuam guardados. Clique em Restaurar para voltar.</p>
