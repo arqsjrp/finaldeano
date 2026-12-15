@@ -50,6 +50,7 @@ export default function Explorador({ horarios, evento }: { horarios: HorarioPubl
   const [selecionado, setSelecionado] = useState<number | null>(null);
   const [aba, setAba] = useState<'lista' | 'mapa'>('lista');
   const [localizando, setLocalizando] = useState(false);
+  const [agrupar, setAgrupar] = useState<'nenhum' | 'forania' | 'cidade'>('nenhum');
 
   const foranias = useMemo(
     () => [...new Set(horarios.map((h) => h.local.forania).filter(Boolean) as string[])].sort((a, b) => a.localeCompare(b, 'pt-BR')),
@@ -113,6 +114,19 @@ export default function Explorador({ horarios, evento }: { horarios: HorarioPubl
         })),
     [grupos, evento],
   );
+
+  // seções da lista quando o usuário escolhe agrupar por forania ou cidade (a ordem dentro de cada seção é mantida)
+  const secoes = useMemo(() => {
+    if (agrupar === 'nenhum') return [{ titulo: '', itens: grupos }];
+    const m = new Map<string, Grupo[]>();
+    for (const g of grupos) {
+      const k = agrupar === 'forania' ? (g.local.forania ?? 'Outras') : g.local.cidade;
+      m.set(k, [...(m.get(k) ?? []), g]);
+    }
+    return [...m.entries()]
+      .sort((a, b) => a[0].localeCompare(b[0], 'pt-BR'))
+      .map(([k, itens]) => ({ titulo: agrupar === 'forania' && k !== 'Outras' ? `Forania ${k}` : k, itens }));
+  }, [grupos, agrupar]);
 
   const totalCelebracoes = grupos.reduce((n, g) => n + g.horarios.length, 0);
   const filtrosAtivos = !!(q || forania || cidade || dia !== 'todos' || periodo !== 'todos' || soTransmitidas);
@@ -184,7 +198,7 @@ export default function Explorador({ horarios, evento }: { horarios: HorarioPubl
               aria-label="Buscar"
             />
           </label>
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:flex">
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-5 lg:flex">
             <select className="campo lg:w-52" value={forania} onChange={(e) => setForania(e.target.value)} aria-label="Forania">
               <option value="">Todas as foranias</option>
               {foranias.map((f) => (
@@ -214,6 +228,16 @@ export default function Explorador({ horarios, evento }: { horarios: HorarioPubl
               <option value="distancia" disabled={!posicao}>
                 Mais perto
               </option>
+            </select>
+            <select
+              className="campo lg:w-44"
+              value={agrupar}
+              onChange={(e) => setAgrupar(e.target.value as typeof agrupar)}
+              aria-label="Agrupar"
+            >
+              <option value="nenhum">Sem agrupar</option>
+              <option value="forania">Agrupar por forania</option>
+              <option value="cidade">Agrupar por cidade</option>
             </select>
           </div>
         </div>
@@ -252,14 +276,26 @@ export default function Explorador({ horarios, evento }: { horarios: HorarioPubl
               </button>
             </div>
           )}
-          {grupos.map((g) => (
-            <Cartao
-              key={g.local.id}
-              grupo={g}
-              evento={evento}
-              ativo={selecionado === g.local.id}
-              onVerNoMapa={() => verNoMapa(g.local.id)}
-            />
+          {secoes.map((s) => (
+            <div key={s.titulo || 'todos'} className="space-y-4">
+              {s.titulo && (
+                <h2 className="flex items-baseline justify-between border-b-2 border-azul-500 pb-1 pt-2 font-serif text-lg text-azul-900">
+                  {s.titulo}
+                  <span className="font-sans text-xs text-slate-500">
+                    {s.itens.length} {s.itens.length === 1 ? 'local' : 'locais'}
+                  </span>
+                </h2>
+              )}
+              {s.itens.map((g) => (
+                <Cartao
+                  key={g.local.id}
+                  grupo={g}
+                  evento={evento}
+                  ativo={selecionado === g.local.id}
+                  onVerNoMapa={() => verNoMapa(g.local.id)}
+                />
+              ))}
+            </div>
           ))}
         </div>
         <div className={`${aba === 'mapa' ? 'block' : 'hidden'} lg:block`}>

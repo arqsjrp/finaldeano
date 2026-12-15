@@ -21,11 +21,18 @@ export async function listarExcluidos(): Promise<Local[]> {
   return data as Local[];
 }
 
-/** Foranias existentes, para o campo de escolha. */
-export async function listarForanias(): Promise<string[]> {
-  const { data, error } = await db().from('locais').select('forania').eq('tipo', 'paroquia').not('forania', 'is', null).limit(5000);
+export type Forania = { id: number; nome: string; ativo: boolean };
+
+/** Todas as foranias cadastradas (ativas e "excluídas"). */
+export async function listarTodasForanias(): Promise<Forania[]> {
+  const { data, error } = await db().from('foranias').select('id,nome,ativo').order('nome').limit(500);
   if (error) throw error;
-  return [...new Set((data ?? []).map((d) => d.forania as string))].sort((a, b) => a.localeCompare(b, 'pt-BR'));
+  return (data ?? []) as Forania[];
+}
+
+/** Nomes das foranias ativas, para os campos de escolha. */
+export async function listarForanias(): Promise<string[]> {
+  return (await listarTodasForanias()).filter((f) => f.ativo).map((f) => f.nome).sort((a, b) => a.localeCompare(b, 'pt-BR'));
 }
 
 export async function listarParoquias(): Promise<{ paroquias: ParoquiaComCapelas[]; capelasSemVinculo: Local[] }> {

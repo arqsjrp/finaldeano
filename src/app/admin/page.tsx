@@ -52,6 +52,9 @@ export default async function PaginaAdmin({ searchParams }: { searchParams: Prom
             <Link className="btn btn-sec" href="/admin/locais">
               Paróquias e capelas
             </Link>
+            <Link className="btn btn-sec" href="/admin/foranias">
+              Foranias
+            </Link>
             <Link className="btn btn-sec" href="/cadastro" target="_blank">
               Formulário
             </Link>
