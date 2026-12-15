@@ -2,6 +2,7 @@ import { NextResponse, after } from 'next/server';
 import { revalidatePath } from 'next/cache';
 import { eAdmin } from '@/lib/admin-auth';
 import { db } from '@/lib/db';
+import { nomeParoquia, registrar, resumoAlteracoes } from '@/lib/atividades';
 import { gravarEnvio } from '@/lib/envio';
 import { geocodificarParoquia } from '@/lib/geo';
 import { envioSchema } from '@/lib/validacao';
@@ -27,6 +28,12 @@ export async function POST(req: Request) {
     console.error(error);
     return NextResponse.json({ erro: 'Salvo, mas não foi possível publicar. Aprove na aba "Aguardando aprovação".' }, { status: 500 });
   }
+  await registrar(
+    'horarios',
+    'editados',
+    `Editou e publicou os horários da ${await nomeParoquia(r.data.paroquia_id)}: ${resumoAlteracoes(res.lista)}.`,
+    { envio_id: res.id, paroquia_id: r.data.paroquia_id, alteracoes: res.lista },
+  );
   after(() => geocodificarParoquia(r.data.paroquia_id));
   revalidatePath('/');
   revalidatePath('/admin');

@@ -4,7 +4,9 @@ import { enderecosDe, versaoPublicada } from './dados';
 import { db } from './db';
 import type { EnvioEntrada } from './validacao';
 
-type Resultado = { ok: true; id: string; alteracoes: number } | { ok: false; erro: string; status: number };
+type Resultado =
+  | { ok: true; id: string; alteracoes: number; lista: ReturnType<typeof calcularAlteracoes> }
+  | { ok: false; erro: string; status: number };
 
 const falha = (erro: string, status = 400): Resultado => ({ ok: false, erro, status });
 
@@ -67,7 +69,7 @@ export async function gravarEnvio(e: EnvioEntrada): Promise<Resultado> {
     console.error(error);
     return falha('Não foi possível salvar. Tente novamente.', 500);
   }
-  return { ok: true, id: data.id, alteracoes: alteracoes.length };
+  return { ok: true, id: data.id, alteracoes: alteracoes.length, lista: alteracoes };
 }
 
 function mesmosEnderecos(a: { locais: { local_id: number | null; nome: string; endereco: string }[] }, b: typeof a) {

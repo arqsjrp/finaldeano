@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { Pencil, Trash2 } from 'lucide-react';
 import BotaoAtualizar from '@/components/BotaoAtualizar';
+import { listarAtividades, type Atividade } from '@/lib/atividades';
 import BotaoConfirmar from './BotaoConfirmar';
 import { eAdmin } from '@/lib/admin-auth';
 import { NOME_DIA, NOME_EVENTO, dataCurta, eventoAtual } from '@/lib/config';
@@ -15,12 +16,21 @@ import Login from './Login';
 export const dynamic = 'force-dynamic';
 export const metadata: Metadata = { title: 'Administração', robots: { index: false, follow: false } };
 
-type Aba = 'pendentes' | 'publicados' | 'historico' | 'faltando';
+type Aba = 'pendentes' | 'publicados' | 'antigos' | 'faltando' | 'historico';
 const ABAS: { v: Aba; rotulo: string }[] = [
   { v: 'pendentes', rotulo: 'Aguardando aprovação' },
   { v: 'publicados', rotulo: 'Publicados' },
-  { v: 'historico', rotulo: 'Histórico' },
+  { v: 'antigos', rotulo: 'Rejeitados/antigos' },
   { v: 'faltando', rotulo: 'Ainda não enviaram' },
+  { v: 'historico', rotulo: 'Histórico (registro de tudo)' },
+];
+
+const CATEGORIAS: { v: string; rotulo: string; cor: string }[] = [
+  { v: 'envio', rotulo: 'Envios', cor: 'bg-azul-50 text-azul-700' },
+  { v: 'horarios', rotulo: 'Horários', cor: 'bg-emerald-50 text-emerald-700' },
+  { v: 'paroquia', rotulo: 'Paróquias', cor: 'bg-dourado-300/30 text-amber-800' },
+  { v: 'capela', rotulo: 'Capelas', cor: 'bg-vinho-50 text-vinho-600' },
+  { v: 'forania', rotulo: 'Foranias', cor: 'bg-sky-50 text-sky-800' },
 ];
 
 const dataHora = (s: string) =>
@@ -28,9 +38,13 @@ const dataHora = (s: string) =>
 
 const rotuloMissa = (m: Missa) => `${NOME_EVENTO[m.evento]} – ${NOME_DIA[m.evento][m.dia]} (${dataCurta(m.evento, m.dia)}) ${formatarHora(m.hora)}`;
 
-export default async function PaginaAdmin({ searchParams }: { searchParams: Promise<{ aba?: string }> }) {
+export default async function PaginaAdmin({
+  searchParams,
+}: {
+  searchParams: Promise<{ aba?: string; categoria?: string; q?: string }>;
+}) {
   if (!(await eAdmin())) return <Login />;
-  const { aba: abaPedida } = await searchParams;
+  const { aba: abaPedida, categoria, q } = await searchParams;
   const aba: Aba = ABAS.find((a) => a.v === abaPedida)?.v ?? 'pendentes';
 
   const [pendentes, publicados] = await Promise.all([listarEnvios(['pendente']), listarEnvios(['aprovado'])]);
@@ -88,8 +102,9 @@ export default async function PaginaAdmin({ searchParams }: { searchParams: Prom
         </p>
         {aba === 'pendentes' && <ListaPendentes envios={pendentes} />}
         {aba === 'publicados' && <ListaSimples envios={publicados} publicados />}
-        {aba === 'historico' && <ListaSimples envios={await listarEnvios(['rejeitado', 'substituido'])} />}
+        {aba === 'antigos' && <ListaSimples envios={await listarEnvios(['rejeitado', 'substituido'])} />}
         {aba === 'faltando' && <Faltando />}
+        {aba === 'historico' && <Historico categoria={categoria} q={q} />}
       </div>
     </main>
   );
@@ -333,6 +348,81 @@ function TabelaHorarios({ dados }: { dados: DadosEnvio }) {
             ))}
           </ul>
         </div>
+      ))}
+    </div>
+  );
+}
+
+async function Historico({ categoria, q }: { categoria?: string; q?: string }) {
+  const cat = CATEGORIAS.some((c) => c.v === categoria) ? categoria : undefined;
+  const busca = (q ?? '').slice(0, 100);
+  let atividades: Atividade[] = [];
+  let erro = '';
+  try {
+    atividades = await listarAtividades({ categoria: cat, q: busca || undefined, limite: 500 });
+  } catch {
+    erro = 'O registro de atividades ainda não foi ativado no banco (falta rodar supabase/atualizacao-4.sql).';
+  }
+  const cor = (c: string) => CATEGORIAS.find((x) => x.v === c);
+
+  // agrupa por dia para facilitar a leitura
+  const dias = new Map<string, Atividade[]>();
+  for (const a of atividades) {
+    const d = new Date(a.criado_em).toLocaleDateString('pt-BR', { weekday: 'long', day: '2-digit', month: '2-digit', year: 'numeric', timeZone: 'America/Sao_Paulo' });
+    dias.set(d, [...(dias.get(d) ?? []), a]);
+  }
+
+  return (
+    <div className="space-y-4">
+      <form className="vidro flex flex-wrap items-end gap-2 p-4" action="/admin">
+        <input type="hidden" name="aba" value="historico" />
+        <label className="block min-w-48 flex-1">
+          <span className="mb-1 block text-xs font-medium text-slate-500">Buscar no registro</span>
+          <input name="q" className="campo" defaultValue={busca} placeholder="Nome da paróquia, capela, responsável…" />
+        </label>
+        <label className="block">
+          <span className="mb-1 block text-xs font-medium text-slate-500">Tipo</span>
+          <select name="categoria" className="campo w-44" defaultValue={cat ?? ''}>
+            <option value="">Tudo</option>
+            {CATEGORIAS.map((c) => (
+              <option key={c.v} value={c.v}>
+                {c.rotulo}
+              </option>
+            ))}
+          </select>
+        </label>
+        <button className="btn btn-ouro">Filtrar</button>
+        {(cat || busca) && (
+          <Link className="btn btn-sec" href="/admin?aba=historico">
+            Limpar
+          </Link>
+        )}
+      </form>
+
+      {erro && <p className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700">{erro}</p>}
+      {!erro && !atividades.length && <Vazio texto="Nenhuma atividade registrada ainda." />}
+      {atividades.length === 500 && <p className="text-xs text-slate-500">Mostrando as 500 mais recentes. Use a busca para encontrar registros mais antigos.</p>}
+
+      {[...dias.entries()].map(([dia, lista]) => (
+        <section key={dia} className="vidro p-5">
+          <h3 className="font-serif text-base capitalize text-azul-900">{dia}</h3>
+          <ul className="mt-2 divide-y divide-slate-100">
+            {lista.map((a) => (
+              <li key={a.id} className="flex flex-wrap gap-x-3 gap-y-1 py-2.5 text-sm">
+                <span className="w-12 shrink-0 font-mono text-xs leading-5 text-slate-500">
+                  {new Date(a.criado_em).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', timeZone: 'America/Sao_Paulo' })}
+                </span>
+                <span className={`h-fit shrink-0 rounded-full px-2 py-0.5 text-xs font-semibold ${cor(a.categoria)?.cor ?? 'bg-slate-100'}`}>
+                  {cor(a.categoria)?.rotulo ?? a.categoria}
+                </span>
+                <div className="min-w-0 flex-1">
+                  <p className="text-slate-800">{a.descricao}</p>
+                  <p className="text-xs text-slate-500">por {a.autor}</p>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </section>
       ))}
     </div>
   );

@@ -4,6 +4,7 @@ import { after } from 'next/server';
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { criarSessao, eAdmin, encerrarSessao, senhaConfere } from '@/lib/admin-auth';
+import { diferencas, registrar } from '@/lib/atividades';
 import { db } from '@/lib/db';
 import { geocodificarParoquia } from '@/lib/geo';
 
@@ -26,13 +27,40 @@ async function exigirAdmin() {
   if (!(await eAdmin())) throw new Error('Não autorizado');
 }
 
+/** nome do local (paróquia ou capela) para as frases do registro */
+async function nomeLocal(id: number | null | undefined): Promise<string> {
+  if (!id) return '—';
+  const { data } = await db().from('locais').select('nome,cidade').eq('id', id).maybeSingle();
+  return data ? `${data.nome} (${data.cidade})` : `#${id}`;
+}
+
+async function resumoEnvio(id: string) {
+  const { data } = await db()
+    .from('envios')
+    .select('id,paroquia_id,responsavel,status,alteracoes,criado_em')
+    .eq('id', id)
+    .maybeSingle();
+  return data;
+}
+
+// ---------- Envios ----------
+
 export async function aprovar(form: FormData) {
   await exigirAdmin();
   const id = String(form.get('id') ?? '');
-  const { data: envio } = await db().from('envios').select('paroquia_id').eq('id', id).single();
+  const envio = await resumoEnvio(id);
   const { error } = await db().rpc('aprovar_envio', { p_envio: id });
   if (error) throw new Error(error.message);
-  if (envio) after(() => geocodificarParoquia(envio.paroquia_id));
+  if (envio) {
+    const n = (envio.alteracoes as unknown[] | null)?.length ?? 0;
+    await registrar(
+      'envio',
+      envio.status === 'pendente' ? 'aprovado' : 'reaplicado',
+      `${envio.status === 'pendente' ? 'Aprovou' : 'Reaplicou'} o envio de ${envio.responsavel} da ${await nomeLocal(envio.paroquia_id)} (${n} ${n === 1 ? 'alteração' : 'alterações'}).`,
+      { envio_id: id, paroquia_id: envio.paroquia_id, alteracoes: envio.alteracoes },
+    );
+    after(() => geocodificarParoquia(envio.paroquia_id));
+  }
   revalidatePath('/admin');
   revalidatePath('/');
 }
@@ -41,13 +69,68 @@ export async function rejeitar(form: FormData) {
   await exigirAdmin();
   const id = String(form.get('id') ?? '');
   const motivo = String(form.get('motivo') ?? '').slice(0, 500);
+  const envio = await resumoEnvio(id);
   const { error } = await db()
     .from('envios')
     .update({ status: 'rejeitado', motivo, revisado_em: new Date().toISOString() })
     .eq('id', id)
     .eq('status', 'pendente');
   if (error) throw new Error(error.message);
+  if (envio) {
+    await registrar(
+      'envio',
+      'rejeitado',
+      `Rejeitou o envio de ${envio.responsavel} da ${await nomeLocal(envio.paroquia_id)}${motivo ? `. Motivo: ${motivo}` : '.'}`,
+      { envio_id: id, paroquia_id: envio.paroquia_id, motivo },
+    );
+  }
   revalidatePath('/admin');
+}
+
+/**
+ * Apaga um envio (usado para limpar testes). Se ele estava publicado,
+ * os horários que ele colocou no site também saem.
+ */
+export async function excluirEnvio(form: FormData) {
+  await exigirAdmin();
+  const id = String(form.get('id') ?? '');
+  if (!/^[0-9a-f-]{36}$/i.test(id)) return;
+  const envio = await resumoEnvio(id);
+  const { count } = await db().from('horarios').delete({ count: 'exact' }).eq('envio_id', id);
+  // envios que apontavam para este como "corrigido" deixam de apontar
+  await db().from('envios').update({ origem_envio_id: null }).eq('origem_envio_id', id);
+  const { error } = await db().from('envios').delete().eq('id', id);
+  if (error) throw new Error(error.message);
+  if (envio) {
+    await registrar(
+      'envio',
+      'excluido',
+      `Excluiu o envio de ${envio.responsavel} da ${await nomeLocal(envio.paroquia_id)} (estava ${envio.status})${count ? `; ${count} ${count === 1 ? 'horário saiu' : 'horários saíram'} do site` : ''}.`,
+      { envio_id: id, paroquia_id: envio.paroquia_id, status: envio.status, alteracoes: envio.alteracoes, horarios_removidos: count ?? 0 },
+    );
+  }
+  revalidatePath('/admin');
+  revalidatePath('/');
+}
+
+/** Tira do ar todos os horários de uma paróquia (os envios aprovados dela vão para o Histórico). */
+export async function despublicar(form: FormData) {
+  await exigirAdmin();
+  const paroquiaId = Number(form.get('paroquia_id'));
+  if (!Number.isInteger(paroquiaId) || paroquiaId <= 0) return;
+  const { count, error } = await db().from('horarios').delete({ count: 'exact' }).eq('paroquia_id', paroquiaId);
+  if (error) throw new Error(error.message);
+  await db()
+    .from('envios')
+    .update({ status: 'rejeitado', motivo: 'Retirado do ar pelo administrador', revisado_em: new Date().toISOString() })
+    .eq('paroquia_id', paroquiaId)
+    .eq('status', 'aprovado');
+  await registrar('horarios', 'retirados', `Tirou do ar todos os horários da ${await nomeLocal(paroquiaId)} (${count ?? 0}).`, {
+    paroquia_id: paroquiaId,
+    horarios_removidos: count ?? 0,
+  });
+  revalidatePath('/admin');
+  revalidatePath('/');
 }
 
 // ---------- Paróquias e capelas ----------
@@ -58,7 +141,7 @@ const texto = (form: FormData, campo: string, max: number) => String(form.get(ca
 
 async function paroquiaValida(id: number) {
   if (!Number.isInteger(id) || id <= 0) return null;
-  const { data } = await db().from('locais').select('id,tipo,cidade,forania,ativo').eq('id', id).maybeSingle();
+  const { data } = await db().from('locais').select('id,tipo,nome,cidade,forania,ativo').eq('id', id).maybeSingle();
   return data && data.tipo === 'paroquia' && data.ativo ? data : null;
 }
 
@@ -74,27 +157,34 @@ export async function salvarCapela(_e: ResultadoLocal | undefined, form: FormDat
   const novaParoquia = Number(form.get('paroquia_id'));
   if (nome.length < 3) return { ok: false, msg: 'Informe o nome da capela.' };
 
-  const { data: capela } = await db().from('locais').select('id,tipo,endereco,paroquia_id').eq('id', id).maybeSingle();
+  const { data: capela } = await db().from('locais').select('id,tipo,nome,cidade,endereco,paroquia_id').eq('id', id).maybeSingle();
   if (!capela || capela.tipo !== 'capela') return { ok: false, msg: 'Capela não encontrada.' };
   const par = await paroquiaValida(novaParoquia);
   if (!par) return { ok: false, msg: 'Escolha a paróquia da capela.' };
 
   const mudouEndereco = (capela.endereco ?? '') !== endereco;
+  const mudouParoquia = capela.paroquia_id !== par.id;
   const { error } = await db()
     .from('locais')
     .update({
       nome,
       endereco,
       paroquia_id: par.id,
-      ...(capela.paroquia_id !== par.id ? { forania: par.forania } : {}),
+      ...(mudouParoquia ? { forania: par.forania } : {}),
       ...(mudouEndereco ? { lat: null, lng: null, geo_aprox: false } : {}),
     })
     .eq('id', id);
   if (error) return { ok: false, msg: error.message };
 
-  if (capela.paroquia_id !== par.id) {
-    await db().from('horarios').update({ paroquia_id: par.id }).eq('local_id', id);
-  }
+  if (mudouParoquia) await db().from('horarios').update({ paroquia_id: par.id }).eq('local_id', id);
+
+  const dif = diferencas(
+    { nome: capela.nome, endereco: capela.endereco, paroquia: await nomeLocal(capela.paroquia_id) },
+    { nome, endereco, paroquia: `${par.nome} (${par.cidade})` },
+    { nome: 'nome', endereco: 'endereço', paroquia: 'paróquia' },
+  );
+  if (dif.texto) await registrar('capela', 'editada', `Editou a capela ${capela.nome}: ${dif.texto}.`, { capela_id: id, ...dif.mudou });
+
   if (mudouEndereco && endereco) after(() => geocodificarParoquia(par.id));
   revalidatePath('/admin/locais');
   revalidatePath('/');
@@ -110,10 +200,17 @@ export async function criarCapela(_e: ResultadoLocal | undefined, form: FormData
   if (!par) return { ok: false, msg: 'Paróquia não encontrada.' };
   if (nome.length < 3) return { ok: false, msg: 'Informe o nome da capela.' };
 
-  const { error } = await db()
+  const { data, error } = await db()
     .from('locais')
-    .insert({ tipo: 'capela', nome, endereco, cidade: par.cidade, forania: par.forania, paroquia_id: par.id });
+    .insert({ tipo: 'capela', nome, endereco, cidade: par.cidade, forania: par.forania, paroquia_id: par.id })
+    .select('id')
+    .single();
   if (error) return { ok: false, msg: error.message };
+  await registrar('capela', 'criada', `Cadastrou a capela ${nome} na ${par.nome} (${par.cidade}).`, {
+    capela_id: data?.id,
+    paroquia_id: par.id,
+    endereco,
+  });
   if (endereco) after(() => geocodificarParoquia(par.id));
   revalidatePath('/admin/locais');
   return { ok: true, msg: 'Capela cadastrada.' };
@@ -133,7 +230,7 @@ export async function salvarParoquia(_e: ResultadoLocal | undefined, form: FormD
   if (nome.length < 3) return { ok: false, msg: 'Informe o nome da paróquia.' };
   if (!cidade) return { ok: false, msg: 'Informe a cidade.' };
 
-  const { data: atual } = await db().from('locais').select('endereco').eq('id', id).single();
+  const { data: atual } = await db().from('locais').select('nome,cidade,forania,endereco,telefone').eq('id', id).single();
   const mudouEndereco = (atual?.endereco ?? '') !== endereco;
   const { error } = await db()
     .from('locais')
@@ -148,10 +245,73 @@ export async function salvarParoquia(_e: ResultadoLocal | undefined, form: FormD
     .eq('id', id);
   if (error) return { ok: false, msg: error.message };
   if (forania && forania !== par.forania) await db().from('locais').update({ forania }).eq('paroquia_id', id);
+
+  const dif = diferencas(atual ?? {}, { nome, cidade, forania, endereco, telefone }, {
+    nome: 'nome',
+    cidade: 'cidade',
+    forania: 'forania',
+    endereco: 'endereço',
+    telefone: 'telefone',
+  });
+  if (dif.texto) await registrar('paroquia', 'editada', `Editou a ${atual?.nome ?? nome}: ${dif.texto}.`, { paroquia_id: id, ...dif.mudou });
+
   if (mudouEndereco && endereco) after(() => geocodificarParoquia(id));
   revalidatePath('/admin/locais');
   revalidatePath('/');
   return { ok: true, msg: 'Paróquia salva.' };
+}
+
+/** Tira a capela da paróquia (ela volta para "sem paróquia"). Os horários dela saem do site. */
+export async function removerDaParoquia(form: FormData) {
+  await exigirAdmin();
+  const id = Number(form.get('id'));
+  if (!Number.isInteger(id) || id <= 0) return;
+  const { data: capela } = await db().from('locais').select('nome,paroquia_id').eq('id', id).maybeSingle();
+  const { count } = await db().from('horarios').delete({ count: 'exact' }).eq('local_id', id);
+  await db().from('locais').update({ paroquia_id: null }).eq('id', id).eq('tipo', 'capela');
+  if (capela) {
+    await registrar(
+      'capela',
+      'desvinculada',
+      `Tirou a capela ${capela.nome} da ${await nomeLocal(capela.paroquia_id)}${count ? ` (${count} ${count === 1 ? 'horário saiu' : 'horários saíram'} do site)` : ''}.`,
+      { capela_id: id, paroquia_id: capela.paroquia_id, horarios_removidos: count ?? 0 },
+    );
+  }
+  revalidatePath('/admin/locais');
+  revalidatePath('/');
+}
+
+/** "Exclui" uma paróquia ou capela: fica oculta em todo o site, mas continua no banco e pode ser restaurada. */
+export async function desativarLocal(form: FormData) {
+  await exigirAdmin();
+  const id = Number(form.get('id'));
+  if (!Number.isInteger(id) || id <= 0) return;
+  const { data: l } = await db().from('locais').select('tipo,nome,cidade').eq('id', id).maybeSingle();
+  const { error } = await db().from('locais').update({ ativo: false }).eq('id', id);
+  if (error) throw new Error(error.message);
+  if (l) {
+    await registrar(l.tipo === 'paroquia' ? 'paroquia' : 'capela', 'excluida', `Excluiu (ocultou) a ${l.tipo === 'paroquia' ? 'paróquia' : 'capela'} ${l.nome} (${l.cidade}).`, {
+      local_id: id,
+    });
+  }
+  revalidatePath('/admin/locais');
+  revalidatePath('/');
+}
+
+export async function restaurarLocal(form: FormData) {
+  await exigirAdmin();
+  const id = Number(form.get('id'));
+  if (!Number.isInteger(id) || id <= 0) return;
+  const { data: l } = await db().from('locais').select('tipo,nome,cidade').eq('id', id).maybeSingle();
+  const { error } = await db().from('locais').update({ ativo: true }).eq('id', id);
+  if (error) throw new Error(error.message);
+  if (l) {
+    await registrar(l.tipo === 'paroquia' ? 'paroquia' : 'capela', 'restaurada', `Restaurou a ${l.tipo === 'paroquia' ? 'paróquia' : 'capela'} ${l.nome} (${l.cidade}).`, {
+      local_id: id,
+    });
+  }
+  revalidatePath('/admin/locais');
+  revalidatePath('/');
 }
 
 // ---------- Foranias ----------
@@ -181,6 +341,7 @@ export async function criarForania(_e: ResultadoLocal | undefined, form: FormDat
     ? await db().from('foranias').update({ ativo: true }).eq('id', existente.id) // estava excluída: volta
     : await db().from('foranias').insert({ nome });
   if (error) return { ok: false, msg: error.message };
+  await registrar('forania', existente ? 'restaurada' : 'criada', `${existente ? 'Restaurou' : 'Criou'} a Forania ${nome}.`, { nome });
   revalidarForanias();
   return { ok: true, msg: `Forania "${nome}" criada.` };
 }
@@ -200,6 +361,7 @@ export async function renomearForania(_e: ResultadoLocal | undefined, form: Form
   const { error } = await db().from('foranias').update({ nome: novo }).eq('id', id);
   if (error) return { ok: false, msg: error.message };
   await db().from('locais').update({ forania: novo }).eq('forania', atual.nome);
+  await registrar('forania', 'renomeada', `Renomeou a Forania "${atual.nome}" para "${novo}".`, { forania_id: id, antes: atual.nome, depois: novo });
   revalidarForanias();
   return { ok: true, msg: `Forania renomeada para "${novo}".` };
 }
@@ -211,8 +373,15 @@ export async function moverParaForania(_e: ResultadoLocal | undefined, form: For
   if (!par) return { ok: false, msg: 'Escolha a paróquia.' };
   const f = await foraniaAtiva(String(form.get('forania') ?? ''));
   if (!f) return { ok: false, msg: 'Escolha a forania.' };
+  if (f.nome === par.forania) return { ok: true, msg: 'Nada mudou.' };
   const { error } = await db().from('locais').update({ forania: f.nome }).or(`id.eq.${par.id},paroquia_id.eq.${par.id}`);
   if (error) return { ok: false, msg: error.message };
+  await registrar(
+    'forania',
+    'paroquia movida',
+    `Moveu a ${par.nome} (${par.cidade}) da Forania ${par.forania ?? '—'} para a Forania ${f.nome}.`,
+    { paroquia_id: par.id, antes: par.forania, depois: f.nome },
+  );
   revalidarForanias();
   return { ok: true, msg: 'Paróquia movida.' };
 }
@@ -233,14 +402,22 @@ export async function excluirForania(_e: ResultadoLocal | undefined, form: FormD
     .eq('tipo', 'paroquia')
     .eq('ativo', true)
     .eq('forania', atual.nome);
+  let destinoNome: string | null = null;
   if (count) {
     const destino = await foraniaAtiva(String(form.get('destino') ?? ''));
     if (!destino || destino.id === id) return { ok: false, msg: 'Escolha para qual forania as paróquias vão.' };
     const { error } = await db().from('locais').update({ forania: destino.nome }).eq('forania', atual.nome);
     if (error) return { ok: false, msg: error.message };
+    destinoNome = destino.nome;
   }
   const { error } = await db().from('foranias').update({ ativo: false }).eq('id', id);
   if (error) return { ok: false, msg: error.message };
+  await registrar(
+    'forania',
+    'excluida',
+    `Excluiu (ocultou) a Forania ${atual.nome}${destinoNome ? `; ${count} ${count === 1 ? 'paróquia foi' : 'paróquias foram'} para a Forania ${destinoNome}` : ''}.`,
+    { forania_id: id, nome: atual.nome, destino: destinoNome, paroquias_movidas: count ?? 0 },
+  );
   revalidarForanias();
   return { ok: true, msg: 'Forania excluída.' };
 }
@@ -249,71 +426,8 @@ export async function restaurarForania(form: FormData) {
   await exigirAdmin();
   const id = Number(form.get('id'));
   if (!Number.isInteger(id) || id <= 0) return;
+  const { data: f } = await db().from('foranias').select('nome').eq('id', id).maybeSingle();
   await db().from('foranias').update({ ativo: true }).eq('id', id);
+  if (f) await registrar('forania', 'restaurada', `Restaurou a Forania ${f.nome}.`, { forania_id: id });
   revalidarForanias();
-}
-
-/** Tira a capela da paróquia (ela volta para "sem paróquia"). Os horários dela saem do site. */
-export async function removerDaParoquia(form: FormData) {
-  await exigirAdmin();
-  const id = Number(form.get('id'));
-  if (!Number.isInteger(id) || id <= 0) return;
-  await db().from('horarios').delete().eq('local_id', id);
-  await db().from('locais').update({ paroquia_id: null }).eq('id', id).eq('tipo', 'capela');
-  revalidatePath('/admin/locais');
-  revalidatePath('/');
-}
-
-/** "Exclui" uma paróquia ou capela: fica oculta em todo o site, mas continua no banco e pode ser restaurada. */
-export async function desativarLocal(form: FormData) {
-  await exigirAdmin();
-  const id = Number(form.get('id'));
-  if (!Number.isInteger(id) || id <= 0) return;
-  const { error } = await db().from('locais').update({ ativo: false }).eq('id', id);
-  if (error) throw new Error(error.message);
-  revalidatePath('/admin/locais');
-  revalidatePath('/');
-}
-
-export async function restaurarLocal(form: FormData) {
-  await exigirAdmin();
-  const id = Number(form.get('id'));
-  if (!Number.isInteger(id) || id <= 0) return;
-  const { error } = await db().from('locais').update({ ativo: true }).eq('id', id);
-  if (error) throw new Error(error.message);
-  revalidatePath('/admin/locais');
-  revalidatePath('/');
-}
-
-/**
- * Apaga um envio (usado para limpar testes). Se ele estava publicado,
- * os horários que ele colocou no site também saem.
- */
-export async function excluirEnvio(form: FormData) {
-  await exigirAdmin();
-  const id = String(form.get('id') ?? '');
-  if (!/^[0-9a-f-]{36}$/i.test(id)) return;
-  await db().from('horarios').delete().eq('envio_id', id);
-  // envios que apontavam para este como "corrigido" deixam de apontar
-  await db().from('envios').update({ origem_envio_id: null }).eq('origem_envio_id', id);
-  const { error } = await db().from('envios').delete().eq('id', id);
-  if (error) throw new Error(error.message);
-  revalidatePath('/admin');
-  revalidatePath('/');
-}
-
-/** Tira do ar todos os horários de uma paróquia (os envios aprovados dela vão para o Histórico). */
-export async function despublicar(form: FormData) {
-  await exigirAdmin();
-  const paroquiaId = Number(form.get('paroquia_id'));
-  if (!Number.isInteger(paroquiaId) || paroquiaId <= 0) return;
-  const { error } = await db().from('horarios').delete().eq('paroquia_id', paroquiaId);
-  if (error) throw new Error(error.message);
-  await db()
-    .from('envios')
-    .update({ status: 'rejeitado', motivo: 'Retirado do ar pelo administrador', revisado_em: new Date().toISOString() })
-    .eq('paroquia_id', paroquiaId)
-    .eq('status', 'aprovado');
-  revalidatePath('/admin');
-  revalidatePath('/');
 }
