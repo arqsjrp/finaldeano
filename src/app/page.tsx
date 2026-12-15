@@ -1,5 +1,5 @@
-import Image from 'next/image';
 import { eAdmin } from '@/lib/admin-auth';
+import Brasao from '@/components/Brasao';
 import { ANO_NATAL, DATAS, eventoAtual, type Evento } from '@/lib/config';
 import { horariosPublicos } from '@/lib/dados';
 import Cabecalho from '@/components/Cabecalho';
@@ -65,13 +65,7 @@ export default async function PaginaPublica({ searchParams }: { searchParams: Pr
                 </p>
               )}
             </div>
-            <Image
-              src="/img/brasao-270.png"
-              alt="Brasão da Arquidiocese de São José do Rio Preto"
-              width={170}
-              height={170}
-              className="hidden shrink-0 drop-shadow-[0_8px_24px_rgba(0,0,0,0.35)] md:block"
-            />
+            <Brasao altura={210} className="hidden shrink-0 drop-shadow-[0_8px_24px_rgba(0,0,0,0.35)] md:block" />
           </div>
         </section>
 

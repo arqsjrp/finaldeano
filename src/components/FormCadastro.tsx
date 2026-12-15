@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Check, ChevronDown, Copy, Loader2, MapPin, Plus, Radio, Search, Trash2 } from 'lucide-react';
 import { BLOCOS, NOME_DIA, NOME_EVENTO, dataCurta, type Dia, type Evento } from '@/lib/config';
 import type { ParoquiaComCapelas } from '@/lib/dados';
@@ -62,7 +62,18 @@ function montarLocais(p: ParoquiaComCapelas, versao: DadosEnvio, todos: Local[])
   return base;
 }
 
-export default function FormCadastro({ paroquias, capelasSemVinculo }: { paroquias: ParoquiaComCapelas[]; capelasSemVinculo: Local[] }) {
+export default function FormCadastro({
+  paroquias,
+  capelasSemVinculo,
+  admin = false,
+  paroquiaInicialId,
+}: {
+  paroquias: ParoquiaComCapelas[];
+  capelasSemVinculo: Local[];
+  /** modo administrador: salva e publica na hora, sem pedir responsável */
+  admin?: boolean;
+  paroquiaInicialId?: number;
+}) {
   const [busca, setBusca] = useState('');
   const [paroquia, setParoquia] = useState<ParoquiaComCapelas | null>(null);
   const [carregando, setCarregando] = useState(false);
@@ -80,6 +91,13 @@ export default function FormCadastro({ paroquias, capelasSemVinculo }: { paroqui
   const [origemEnvio, setOrigemEnvio] = useState<string | null>(null);
 
   const todosLocais = useMemo(() => [...paroquias.flatMap((p) => [p, ...p.capelas]), ...capelasSemVinculo], [paroquias, capelasSemVinculo]);
+
+  // admin: abre direto na paróquia escolhida (/admin/editar?paroquia=ID)
+  useEffect(() => {
+    const p = paroquiaInicialId ? paroquias.find((x) => x.id === paroquiaInicialId) : undefined;
+    if (p) escolher(p);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [paroquiaInicialId]);
 
   const filtradas = useMemo(() => {
     const t = normalizar(busca.trim());
@@ -101,12 +119,20 @@ export default function FormCadastro({ paroquias, capelasSemVinculo }: { paroqui
       setOrigemEnvio(v.envio_id ?? null);
       if (v.origem !== 'vazio') {
         const quando = v.enviado_em ? new Date(v.enviado_em).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' }) : '';
-        setAviso(
-          (v.origem === 'pendente'
-            ? `Esta paróquia já enviou horários${quando ? ` em ${quando}` : ''}, que ainda aguardam aprovação. O formulário foi preenchido com eles.`
-            : 'Os horários abaixo já estão publicados.') +
-            ' Corrija ou acrescente só o que precisar: o que você não mexer continua como está.',
-        );
+        if (admin) {
+          setAviso(
+            v.origem === 'pendente'
+              ? `Esta paróquia tem um envio${quando ? ` de ${quando}` : ''} aguardando aprovação, e o formulário foi preenchido com ele. Ao salvar, esse envio é publicado junto com as suas correções.`
+              : 'Os horários abaixo são os que estão publicados. Ao salvar, as mudanças vão direto para o site.',
+          );
+        } else {
+          setAviso(
+            (v.origem === 'pendente'
+              ? `Esta paróquia já enviou horários${quando ? ` em ${quando}` : ''}, que ainda aguardam aprovação. O formulário foi preenchido com eles.`
+              : 'Os horários abaixo já estão publicados.') +
+              ' Corrija ou acrescente só o que precisar: o que você não mexer continua como está.',
+          );
+        }
       }
     } catch {
       setOrigemEnvio(null);
@@ -167,7 +193,7 @@ export default function FormCadastro({ paroquias, capelasSemVinculo }: { paroqui
 
     setEnviando(true);
     try {
-      const r = await fetch('/api/cadastro', {
+      const r = await fetch(admin ? '/api/admin/salvar' : '/api/cadastro', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -203,17 +229,30 @@ export default function FormCadastro({ paroquias, capelasSemVinculo }: { paroqui
   if (enviado && paroquia) {
     return (
       <div className="vidro mt-8 rounded-2xl p-8 text-center">
-        <div className="mx-auto grid h-14 w-14 place-items-center rounded-full bg-pinho-500">
+        <div className="mx-auto grid h-14 w-14 place-items-center rounded-full bg-pinho-500 text-white">
           <Check className="h-7 w-7" />
         </div>
-        <h2 className="mt-4 font-serif text-2xl">Horários enviados!</h2>
+        <h2 className="mt-4 font-serif text-2xl">{admin ? 'Alterações publicadas!' : 'Horários enviados!'}</h2>
         <p className="mt-2 text-slate-600">
-          Recebemos os horários da <strong>{paroquia.nome}</strong>. Eles serão publicados depois da conferência. Se precisar corrigir
-          algo, envie de novo a qualquer momento.
+          {admin ? (
+            <>
+              Os horários da <strong>{paroquia.nome}</strong> já estão atualizados no site.
+            </>
+          ) : (
+            <>
+              Recebemos os horários da <strong>{paroquia.nome}</strong>. Eles serão publicados depois da conferência. Se precisar
+              corrigir algo, envie de novo a qualquer momento.
+            </>
+          )}
         </p>
         <div className="mt-6 flex flex-wrap justify-center gap-3">
+          {admin && (
+            <a className="btn btn-sec" href="/admin">
+              Voltar para a administração
+            </a>
+          )}
           <button className="btn btn-sec" onClick={() => escolher(paroquia)}>
-            Corrigir este envio
+            {admin ? 'Editar de novo' : 'Corrigir este envio'}
           </button>
           <button
             className="btn btn-ouro"
@@ -224,7 +263,7 @@ export default function FormCadastro({ paroquias, capelasSemVinculo }: { paroqui
               setBusca('');
             }}
           >
-            Cadastrar outra paróquia
+            {admin ? 'Editar outra paróquia' : 'Cadastrar outra paróquia'}
           </button>
         </div>
       </div>
@@ -464,16 +503,16 @@ export default function FormCadastro({ paroquias, capelasSemVinculo }: { paroqui
           <section className="vidro space-y-4 rounded-2xl p-5 sm:p-6">
             <h2 className="flex items-center gap-2 font-serif text-xl">
               <span className="grid h-7 w-7 place-items-center rounded-full bg-azul-500 text-sm font-bold text-white">3</span>
-              Quem está enviando
+              {admin ? 'Salvar' : 'Quem está enviando'}
             </h2>
-            <div className="grid gap-4 sm:grid-cols-2">
+            <div className={`grid gap-4 sm:grid-cols-2 ${admin ? 'hidden' : ''}`}>
               <label className="block">
                 <span className="mb-1 block text-xs font-medium text-slate-500">Nome do responsável *</span>
-                <input className="campo" required minLength={3} maxLength={120} value={responsavel} onChange={(e) => setResponsavel(e.target.value)} />
+                <input className="campo" required={!admin} minLength={3} maxLength={120} value={responsavel} onChange={(e) => setResponsavel(e.target.value)} />
               </label>
               <label className="block">
                 <span className="mb-1 block text-xs font-medium text-slate-500">Telefone/WhatsApp ou e-mail *</span>
-                <input className="campo" required minLength={8} maxLength={120} value={contato} onChange={(e) => setContato(e.target.value)} />
+                <input className="campo" required={!admin} minLength={8} maxLength={120} value={contato} onChange={(e) => setContato(e.target.value)} />
               </label>
             </div>
             <label className="block">
@@ -485,7 +524,8 @@ export default function FormCadastro({ paroquias, capelasSemVinculo }: { paroqui
 
             {erro && <p className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700">{erro}</p>}
             <button type="submit" className="btn btn-ouro w-full py-3 text-base" disabled={enviando}>
-              {enviando ? <Loader2 className="h-5 w-5 animate-spin" /> : <Check className="h-5 w-5" />} Enviar horários
+              {enviando ? <Loader2 className="h-5 w-5 animate-spin" /> : <Check className="h-5 w-5" />}{' '}
+              {admin ? 'Salvar e publicar' : 'Enviar horários'}
             </button>
           </section>
         </>

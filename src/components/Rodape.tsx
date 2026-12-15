@@ -1,10 +1,10 @@
-import Image from 'next/image';
+import Brasao from './Brasao';
 
 export default function Rodape() {
   return (
     <footer className="bg-azul-900 text-sm text-white/80">
       <div className="mx-auto flex max-w-7xl flex-col items-center gap-4 px-4 py-8 text-center sm:flex-row sm:text-left">
-        <Image src="/img/brasao-270.png" alt="" width={56} height={56} />
+        <Brasao altura={72} />
         <div className="flex-1">
           <p className="font-serif text-white">Arquidiocese de São José do Rio Preto</p>
           <p className="mt-1 text-xs text-white/60">

@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { Pencil } from 'lucide-react';
 import { eAdmin } from '@/lib/admin-auth';
 import { NOME_DIA, NOME_EVENTO, dataCurta, eventoAtual } from '@/lib/config';
 import { aplicarAlteracoes, type Alteracao } from '@/lib/alteracoes';
@@ -43,6 +44,12 @@ export default async function PaginaAdmin({ searchParams }: { searchParams: Prom
             </Link>
             <Link className="btn btn-sec" href="/?visao=ano_novo" target="_blank">
               Ver página de Ano Novo
+            </Link>
+            <Link className="btn btn-ouro" href="/admin/editar">
+              <Pencil className="h-4 w-4" /> Editar uma paróquia
+            </Link>
+            <Link className="btn btn-sec" href="/admin/locais">
+              Paróquias e capelas
             </Link>
             <Link className="btn btn-sec" href="/cadastro" target="_blank">
               Formulário
@@ -128,6 +135,11 @@ async function ListaPendentes({ envios }: { envios: (Envio & { paroquia: Local }
                 <input type="hidden" name="id" value={e.id} />
                 <button className="btn bg-pinho-500 text-white hover:bg-pinho-600">Aprovar e publicar</button>
               </form>
+              {!corrigido && (
+                <Link className="btn btn-sec" href={`/admin/editar?paroquia=${e.paroquia_id}`}>
+                  <Pencil className="h-4 w-4" /> Editar antes de publicar
+                </Link>
+              )}
               <form action={rejeitar} className="flex flex-1 flex-wrap gap-2">
                 <input type="hidden" name="id" value={e.id} />
                 <input name="motivo" className="campo min-w-48 flex-1" placeholder="Motivo da rejeição (opcional, uso interno)" maxLength={500} />
@@ -153,7 +165,12 @@ function ListaSimples({ envios, publicados }: { envios: (Envio & { paroquia: Loc
             <summary className="cursor-pointer text-sm text-azul-700">Ver alterações deste envio</summary>
             <Mudancas lista={e.alteracoes ?? []} />
           </details>
-          <div className="mt-4 flex gap-2">
+          <div className="mt-4 flex flex-wrap gap-2">
+            {publicados && (
+              <Link className="btn btn-ouro" href={`/admin/editar?paroquia=${e.paroquia_id}`}>
+                <Pencil className="h-4 w-4" /> Editar horários desta paróquia
+              </Link>
+            )}
             {publicados ? (
               <form action={despublicar}>
                 <input type="hidden" name="paroquia_id" value={e.paroquia_id} />
@@ -188,6 +205,7 @@ async function Faltando() {
             <th className="px-4 py-2">Cidade</th>
             <th className="px-4 py-2">Forania</th>
             <th className="px-4 py-2">Telefone</th>
+            <th className="px-4 py-2" />
           </tr>
         </thead>
         <tbody className="divide-y divide-slate-100">
@@ -197,6 +215,11 @@ async function Faltando() {
               <td className="px-4 py-2 text-slate-600">{p.cidade}</td>
               <td className="px-4 py-2 text-slate-600">{p.forania}</td>
               <td className="px-4 py-2 text-slate-600">{p.telefone}</td>
+              <td className="px-4 py-2 text-right">
+                <Link className="text-azul-700 hover:underline" href={`/admin/editar?paroquia=${p.id}`}>
+                  Cadastrar horários
+                </Link>
+              </td>
             </tr>
           ))}
         </tbody>

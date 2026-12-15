@@ -68,10 +68,10 @@ export default function Mapa({ pontos, selecionado, onSelecionar, posicao, visiv
       if (cancelado || !divRef.current || mapaRef.current) return;
       LRef.current = L;
       const mapa = L.map(divRef.current, { zoomControl: true, scrollWheelZoom: true }).setView(CENTRO, 11);
-      L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', {
+      // Mapa padrão do OpenStreetMap (gratuito, sem chave; exige só a atribuição)
+      L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
         maxZoom: 19,
-        subdomains: 'abcd',
-        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/">CARTO</a>',
+        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">colaboradores do OpenStreetMap</a>',
       }).addTo(mapa);
       const grupo = L.markerClusterGroup({ showCoverageOnHover: false, maxClusterRadius: 45 });
       mapa.addLayer(grupo);

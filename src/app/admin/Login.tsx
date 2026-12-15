@@ -1,7 +1,7 @@
 'use client';
 
 import { useActionState } from 'react';
-import Image from 'next/image';
+import Brasao from '@/components/Brasao';
 import { entrar } from './actions';
 
 export default function Login() {
@@ -9,7 +9,7 @@ export default function Login() {
   return (
     <main className="faixa grid min-h-dvh place-items-center px-4">
       <form action={acao} className="vidro w-full max-w-sm p-6">
-        <Image src="/img/brasao-270.png" alt="Brasão da Arquidiocese" width={88} height={88} className="mx-auto" priority />
+        <Brasao altura={120} className="mx-auto" priority />
         <h1 className="mt-4 text-center font-serif text-xl">Área administrativa</h1>
         <p className="text-center text-xs text-slate-500">Horários de Natal e Ano Novo</p>
         <input className="campo mt-6" type="password" name="senha" placeholder="Senha" required autoFocus autoComplete="current-password" />
