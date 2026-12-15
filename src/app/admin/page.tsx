@@ -33,8 +33,8 @@ export default async function PaginaAdmin({ searchParams }: { searchParams: Prom
   const [pendentes, publicados] = await Promise.all([listarEnvios(['pendente']), listarEnvios(['aprovado'])]);
 
   return (
-    <main className="min-h-dvh bg-noite-950">
-      <header className="border-b border-white/10 bg-noite-900">
+    <main className="min-h-dvh bg-creme-50">
+      <header className="border-b border-slate-200 bg-white">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-3 px-4 py-4 sm:px-6">
           <h1 className="font-serif text-xl">Administração · Natal e Ano Novo</h1>
           <div className="ml-auto flex flex-wrap gap-2 text-sm">
@@ -57,7 +57,7 @@ export default async function PaginaAdmin({ searchParams }: { searchParams: Prom
             <Link
               key={a.v}
               href={`/admin?aba=${a.v}`}
-              className={`whitespace-nowrap border-b-2 px-3 py-2.5 text-sm ${aba === a.v ? 'border-ouro-500 text-ouro-300' : 'border-transparent text-slate-400 hover:text-slate-200'}`}
+              className={`whitespace-nowrap border-b-2 px-3 py-2.5 text-sm ${aba === a.v ? 'border-azul-500 text-azul-700' : 'border-transparent text-slate-500 hover:text-slate-800'}`}
             >
               {a.rotulo}
               {a.v === 'pendentes' && pendentes.length > 0 && (
@@ -70,8 +70,8 @@ export default async function PaginaAdmin({ searchParams }: { searchParams: Prom
       </header>
 
       <div className="mx-auto max-w-6xl space-y-4 px-4 py-6 sm:px-6">
-        <p className="text-sm text-slate-400">
-          Página pública mostrando agora: <strong className="text-slate-200">{NOME_EVENTO[eventoAtual()]}</strong> (troca para Ano Novo em 26/12 às 0h).
+        <p className="text-sm text-slate-500">
+          Página pública mostrando agora: <strong className="text-slate-800">{NOME_EVENTO[eventoAtual()]}</strong> (troca para Ano Novo em 26/12 às 0h).
         </p>
         {aba === 'pendentes' && <ListaPendentes envios={pendentes} />}
         {aba === 'publicados' && <ListaSimples envios={publicados} publicados />}
@@ -99,13 +99,13 @@ async function ListaPendentes({ envios }: { envios: (Envio & { paroquia: Local }
           <article key={e.id} className={`vidro rounded-2xl p-5 ${corrigido ? 'opacity-60' : ''}`}>
             <Cabecalho envio={e} />
             {corrigido && (
-              <p className="mt-3 rounded-lg bg-white/5 p-2 text-xs text-slate-300">
+              <p className="mt-3 rounded-lg bg-slate-100 p-2 text-xs text-slate-600">
                 A paróquia corrigiu este envio depois (envio mais novo, acima). Ao aprovar o mais novo, este é descartado automaticamente.
               </p>
             )}
 
             <div className="mt-4">
-              <h3 className="text-sm font-semibold text-slate-300">
+              <h3 className="text-sm font-semibold text-slate-600">
                 {antes.locais.length ? 'O que a paróquia quer mudar' : 'Primeiro envio desta paróquia'}
                 <span className="ml-2 font-normal text-slate-500">(o restante do que já está publicado continua igual)</span>
               </h3>
@@ -113,17 +113,17 @@ async function ListaPendentes({ envios }: { envios: (Envio & { paroquia: Local }
             </div>
 
             <details className="mt-4">
-              <summary className="cursor-pointer text-sm text-ouro-300">Ver como a paróquia ficará no site depois de aprovar</summary>
+              <summary className="cursor-pointer text-sm text-azul-700">Ver como a paróquia ficará no site depois de aprovar</summary>
               <TabelaHorarios dados={aplicarAlteracoes(antes, alts)} />
             </details>
 
             {e.observacao_geral && (
-              <p className="mt-4 rounded-xl bg-white/5 p-3 text-sm">
+              <p className="mt-4 rounded-xl bg-slate-100 p-3 text-sm">
                 <span className="font-semibold">Observação geral:</span> {e.observacao_geral}
               </p>
             )}
 
-            <div className="mt-5 flex flex-wrap items-end gap-3 border-t border-white/10 pt-4">
+            <div className="mt-5 flex flex-wrap items-end gap-3 border-t border-slate-200 pt-4">
               <form action={aprovar}>
                 <input type="hidden" name="id" value={e.id} />
                 <button className="btn bg-pinho-500 text-white hover:bg-pinho-600">Aprovar e publicar</button>
@@ -131,7 +131,7 @@ async function ListaPendentes({ envios }: { envios: (Envio & { paroquia: Local }
               <form action={rejeitar} className="flex flex-1 flex-wrap gap-2">
                 <input type="hidden" name="id" value={e.id} />
                 <input name="motivo" className="campo min-w-48 flex-1" placeholder="Motivo da rejeição (opcional, uso interno)" maxLength={500} />
-                <button className="btn btn-sec text-red-200">Rejeitar</button>
+                <button className="btn btn-sec text-red-700">Rejeitar</button>
               </form>
             </div>
           </article>
@@ -148,16 +148,16 @@ function ListaSimples({ envios, publicados }: { envios: (Envio & { paroquia: Loc
       {envios.map((e) => (
         <article key={e.id} className="vidro rounded-2xl p-5">
           <Cabecalho envio={e} />
-          {e.motivo && <p className="mt-2 text-sm text-slate-400">Motivo: {e.motivo}</p>}
+          {e.motivo && <p className="mt-2 text-sm text-slate-500">Motivo: {e.motivo}</p>}
           <details className="mt-3">
-            <summary className="cursor-pointer text-sm text-ouro-300">Ver alterações deste envio</summary>
+            <summary className="cursor-pointer text-sm text-azul-700">Ver alterações deste envio</summary>
             <Mudancas lista={e.alteracoes ?? []} />
           </details>
           <div className="mt-4 flex gap-2">
             {publicados ? (
               <form action={despublicar}>
                 <input type="hidden" name="paroquia_id" value={e.paroquia_id} />
-                <button className="btn btn-sec text-red-200">Tirar do ar todos os horários desta paróquia</button>
+                <button className="btn btn-sec text-red-700">Tirar do ar todos os horários desta paróquia</button>
               </form>
             ) : (
               <form action={aprovar}>
@@ -178,11 +178,11 @@ async function Faltando() {
   if (!faltam.length) return <Vazio texto="Todas as paróquias já enviaram horários." />;
   return (
     <div className="vidro overflow-x-auto rounded-2xl">
-      <p className="p-4 text-sm text-slate-400">
+      <p className="p-4 text-sm text-slate-500">
         {faltam.length} de {paroquias.length} paróquias ainda não enviaram.
       </p>
       <table className="w-full text-left text-sm">
-        <thead className="text-xs uppercase text-slate-400">
+        <thead className="text-xs uppercase text-slate-500">
           <tr>
             <th className="px-4 py-2">Paróquia</th>
             <th className="px-4 py-2">Cidade</th>
@@ -190,13 +190,13 @@ async function Faltando() {
             <th className="px-4 py-2">Telefone</th>
           </tr>
         </thead>
-        <tbody className="divide-y divide-white/5">
+        <tbody className="divide-y divide-slate-100">
           {faltam.map((p) => (
             <tr key={p.id}>
               <td className="px-4 py-2">{p.nome}</td>
-              <td className="px-4 py-2 text-slate-300">{p.cidade}</td>
-              <td className="px-4 py-2 text-slate-300">{p.forania}</td>
-              <td className="px-4 py-2 text-slate-300">{p.telefone}</td>
+              <td className="px-4 py-2 text-slate-600">{p.cidade}</td>
+              <td className="px-4 py-2 text-slate-600">{p.forania}</td>
+              <td className="px-4 py-2 text-slate-600">{p.telefone}</td>
             </tr>
           ))}
         </tbody>
@@ -210,12 +210,12 @@ function Cabecalho({ envio }: { envio: Envio & { paroquia: Local } }) {
     <div className="flex flex-wrap items-start justify-between gap-2">
       <div>
         <h2 className="font-serif text-lg font-semibold">{envio.paroquia.nome}</h2>
-        <p className="text-sm text-slate-400">
+        <p className="text-sm text-slate-500">
           {envio.paroquia.cidade} · Forania {envio.paroquia.forania}
         </p>
       </div>
       <div className="text-right text-sm">
-        <p className="text-slate-300">
+        <p className="text-slate-600">
           {envio.responsavel} · {envio.contato}
         </p>
         <p className="text-xs text-slate-500">
@@ -228,15 +228,15 @@ function Cabecalho({ envio }: { envio: Envio & { paroquia: Local } }) {
 }
 
 function Mudancas({ lista }: { lista: Alteracao[] }) {
-  if (!lista.length) return <p className="mt-2 text-sm text-slate-400">Nenhuma alteração.</p>;
+  if (!lista.length) return <p className="mt-2 text-sm text-slate-500">Nenhuma alteração.</p>;
   return (
     <ul className="mt-2 space-y-1 text-sm">
       {lista.map((m, i) => (
         <li key={i} className="flex gap-2">
-          {m.tipo === 'adicionada' && <span className="w-20 shrink-0 font-semibold text-emerald-300">+ novo</span>}
-          {m.tipo === 'removida' && <span className="w-20 shrink-0 font-semibold text-red-300">− retirado</span>}
-          {m.tipo === 'alterada' && <span className="w-20 shrink-0 font-semibold text-ouro-300">~ alterado</span>}
-          {m.tipo === 'endereco' && <span className="w-20 shrink-0 font-semibold text-sky-300">endereço</span>}
+          {m.tipo === 'adicionada' && <span className="w-20 shrink-0 font-semibold text-emerald-700">+ novo</span>}
+          {m.tipo === 'removida' && <span className="w-20 shrink-0 font-semibold text-red-600">− retirado</span>}
+          {m.tipo === 'alterada' && <span className="w-20 shrink-0 font-semibold text-azul-700">~ alterado</span>}
+          {m.tipo === 'endereco' && <span className="w-20 shrink-0 font-semibold text-sky-700">endereço</span>}
           <span>
             <strong>{m.local}</strong>:{' '}
             {m.tipo === 'endereco' ? (
@@ -271,17 +271,17 @@ function TabelaHorarios({ dados }: { dados: DadosEnvio }) {
   return (
     <div className="mt-3 space-y-3">
       {dados.locais.map((l, i) => (
-        <div key={i} className="rounded-xl border border-white/10 p-3">
+        <div key={i} className="rounded-xl border border-slate-200 p-3">
           <p className="font-semibold">
-            {l.nome} {l.local_id === null && <span className="ml-1 rounded bg-sky-400/20 px-1.5 text-xs text-sky-200">local novo</span>}
+            {l.nome} {l.local_id === null && <span className="ml-1 rounded bg-sky-100 px-1.5 text-xs text-sky-800">local novo</span>}
           </p>
-          {l.endereco && <p className="text-xs text-slate-400">{l.endereco}</p>}
+          {l.endereco && <p className="text-xs text-slate-500">{l.endereco}</p>}
           <ul className="mt-2 grid gap-1 text-sm sm:grid-cols-2">
             {l.missas.map((m, j) => (
               <li key={j}>
                 {rotuloMissa(m)}
                 {m.transmitida && ' 📡'}
-                {m.observacao && <span className="text-slate-400"> — {m.observacao}</span>}
+                {m.observacao && <span className="text-slate-500"> — {m.observacao}</span>}
               </li>
             ))}
           </ul>
@@ -292,5 +292,5 @@ function TabelaHorarios({ dados }: { dados: DadosEnvio }) {
 }
 
 function Vazio({ texto }: { texto: string }) {
-  return <div className="vidro rounded-2xl p-10 text-center text-slate-400">{texto}</div>;
+  return <div className="vidro rounded-2xl p-10 text-center text-slate-500">{texto}</div>;
 }

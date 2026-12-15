@@ -207,7 +207,7 @@ export default function FormCadastro({ paroquias, capelasSemVinculo }: { paroqui
           <Check className="h-7 w-7" />
         </div>
         <h2 className="mt-4 font-serif text-2xl">Horários enviados!</h2>
-        <p className="mt-2 text-slate-300">
+        <p className="mt-2 text-slate-600">
           Recebemos os horários da <strong>{paroquia.nome}</strong>. Eles serão publicados depois da conferência. Se precisar corrigir
           algo, envie de novo a qualquer momento.
         </p>
@@ -236,14 +236,14 @@ export default function FormCadastro({ paroquias, capelasSemVinculo }: { paroqui
       {/* 1. Paróquia */}
       <section className="vidro rounded-2xl p-5 sm:p-6">
         <h2 className="flex items-center gap-2 font-serif text-xl">
-          <span className="grid h-7 w-7 place-items-center rounded-full bg-ouro-500 text-sm font-bold text-noite-950">1</span>
+          <span className="grid h-7 w-7 place-items-center rounded-full bg-azul-500 text-sm font-bold text-white">1</span>
           Paróquia
         </h2>
         {paroquia ? (
-          <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-ouro-500/40 bg-ouro-500/10 p-4">
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-azul-200 bg-azul-50 p-4">
             <div>
               <p className="font-semibold">{paroquia.nome}</p>
-              <p className="text-sm text-slate-400">
+              <p className="text-sm text-slate-500">
                 {paroquia.cidade} · Forania {paroquia.forania}
               </p>
             </div>
@@ -254,7 +254,7 @@ export default function FormCadastro({ paroquias, capelasSemVinculo }: { paroqui
         ) : (
           <>
             <label className="relative mt-4 block">
-              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500" />
               <input
                 className="campo pl-9"
                 placeholder="Digite o nome da paróquia ou da cidade"
@@ -263,25 +263,25 @@ export default function FormCadastro({ paroquias, capelasSemVinculo }: { paroqui
                 autoFocus
               />
             </label>
-            <ul className="mt-3 max-h-80 divide-y divide-white/5 overflow-y-auto rounded-xl border border-white/10">
+            <ul className="mt-3 max-h-80 divide-y divide-slate-100 overflow-y-auto rounded-xl border border-slate-200">
               {filtradas.map((p) => (
                 <li key={p.id}>
-                  <button type="button" className="w-full px-4 py-3 text-left hover:bg-white/5" onClick={() => escolher(p)}>
+                  <button type="button" className="w-full px-4 py-3 text-left hover:bg-slate-100" onClick={() => escolher(p)}>
                     <span className="font-medium">{p.nome}</span>
-                    <span className="block text-xs text-slate-400">
+                    <span className="block text-xs text-slate-500">
                       {p.cidade} · Forania {p.forania} · {p.capelas.length} {p.capelas.length === 1 ? 'capela' : 'capelas'}
                     </span>
                   </button>
                 </li>
               ))}
-              {!filtradas.length && <li className="px-4 py-3 text-sm text-slate-400">Nenhuma paróquia encontrada.</li>}
+              {!filtradas.length && <li className="px-4 py-3 text-sm text-slate-500">Nenhuma paróquia encontrada.</li>}
             </ul>
           </>
         )}
       </section>
 
       {paroquia && carregando && (
-        <div className="flex items-center justify-center gap-2 py-10 text-slate-400">
+        <div className="flex items-center justify-center gap-2 py-10 text-slate-500">
           <Loader2 className="h-5 w-5 animate-spin" /> Carregando…
         </div>
       )}
@@ -291,11 +291,11 @@ export default function FormCadastro({ paroquias, capelasSemVinculo }: { paroqui
           {/* 2. Horários */}
           <section id="locais" className="space-y-4">
             <h2 className="flex items-center gap-2 font-serif text-xl">
-              <span className="grid h-7 w-7 place-items-center rounded-full bg-ouro-500 text-sm font-bold text-noite-950">2</span>
+              <span className="grid h-7 w-7 place-items-center rounded-full bg-azul-500 text-sm font-bold text-white">2</span>
               Horários das missas
             </h2>
-            {aviso && <p className="rounded-xl border border-sky-400/30 bg-sky-400/10 p-4 text-sm text-sky-100">{aviso}</p>}
-            <p className="text-sm text-slate-400">
+            {aviso && <p className="rounded-xl border border-sky-200 bg-sky-50 p-4 text-sm text-sky-900">{aviso}</p>}
+            <p className="text-sm text-slate-500">
               Abra cada local que terá missa e adicione os horários. Locais sem horário não aparecem no site.
             </p>
 
@@ -307,23 +307,23 @@ export default function FormCadastro({ paroquias, capelasSemVinculo }: { paroqui
                   onClick={() => atualizarLocal(l.k, (x) => ({ ...x, aberto: !x.aberto }))}
                 >
                   <span
-                    className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${l.tipo === 'paroquia' ? 'bg-ouro-500/15 text-ouro-300' : 'bg-slate-400/15 text-slate-300'}`}
+                    className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${l.tipo === 'paroquia' ? 'bg-azul-50 text-azul-700' : 'bg-vinho-50 text-vinho-600 text-slate-600'}`}
                   >
                     {l.tipo === 'paroquia' ? 'Matriz' : l.local_id ? 'Capela' : 'Novo local'}
                   </span>
                   <span className="flex-1 font-semibold">{l.nome}</span>
                   {l.missas.length > 0 && (
-                    <span className="text-xs text-ouro-300">
+                    <span className="text-xs text-azul-700">
                       {l.missas.length} {l.missas.length === 1 ? 'horário' : 'horários'}
                     </span>
                   )}
-                  <ChevronDown className={`h-5 w-5 text-slate-400 transition ${l.aberto ? 'rotate-180' : ''}`} />
+                  <ChevronDown className={`h-5 w-5 text-slate-500 transition ${l.aberto ? 'rotate-180' : ''}`} />
                 </button>
 
                 {l.aberto && (
-                  <div className="space-y-5 border-t border-white/10 p-4 sm:p-5">
+                  <div className="space-y-5 border-t border-slate-200 p-4 sm:p-5">
                     <label className="block">
-                      <span className="mb-1 flex items-center gap-1 text-xs font-medium text-slate-400">
+                      <span className="mb-1 flex items-center gap-1 text-xs font-medium text-slate-500">
                         <MapPin className="h-3.5 w-3.5" /> Endereço (opcional)
                       </span>
                       <input
@@ -334,18 +334,18 @@ export default function FormCadastro({ paroquias, capelasSemVinculo }: { paroqui
                         onChange={(e) => atualizarLocal(l.k, (x) => ({ ...x, endereco: e.target.value }))}
                       />
                       {!l.endereco.trim() && (
-                        <span className="mt-1 block text-xs text-ouro-300">
+                        <span className="mt-1 block text-xs text-azul-700">
                           Sem endereço, este local aparece só na lista de horários, sem o ponto no mapa.
                         </span>
                       )}
                     </label>
 
                     {(['natal', 'ano_novo'] as const).map((ev) => (
-                      <div key={ev} className={`rounded-xl border p-4 ${ev === 'natal' ? 'border-vinho-500/30 bg-vinho-500/5' : 'border-sky-400/30 bg-sky-400/5'}`}>
+                      <div key={ev} className={`rounded-xl border p-4 ${ev === 'natal' ? 'border-vinho-200 bg-vinho-50' : 'border-sky-200 bg-sky-50'}`}>
                         <div className="flex flex-wrap items-center justify-between gap-2">
                           <h3 className="font-serif text-lg">{NOME_EVENTO[ev]}</h3>
                           {ev === 'ano_novo' && l.missas.some((m) => m.evento === 'natal' && m.hora) && (
-                            <button type="button" className="text-xs text-sky-300 hover:underline" onClick={() => copiarNatalParaAnoNovo(l.k)}>
+                            <button type="button" className="text-xs text-sky-700 hover:underline" onClick={() => copiarNatalParaAnoNovo(l.k)}>
                               <Copy className="mr-1 inline h-3.5 w-3.5" />
                               Usar os mesmos horários do Natal
                             </button>
@@ -357,11 +357,11 @@ export default function FormCadastro({ paroquias, capelasSemVinculo }: { paroqui
                             return (
                               <div key={dia}>
                                 <p className="text-sm font-medium">
-                                  {NOME_DIA[ev][dia]} <span className="text-slate-400">· {dataCurta(ev, dia)}</span>
+                                  {NOME_DIA[ev][dia]} <span className="text-slate-500">· {dataCurta(ev, dia)}</span>
                                 </p>
                                 <div className="mt-2 space-y-3">
                                   {ms.map((m) => (
-                                    <div key={m.k} className="rounded-xl border border-white/10 bg-noite-950/40 p-3">
+                                    <div key={m.k} className="rounded-xl border border-slate-200 bg-slate-50 p-3">
                                       <div className="flex items-center gap-2">
                                         <input
                                           type="time"
@@ -374,15 +374,15 @@ export default function FormCadastro({ paroquias, capelasSemVinculo }: { paroqui
                                         <label className="flex cursor-pointer items-center gap-2 text-sm">
                                           <input
                                             type="checkbox"
-                                            className="h-4 w-4 accent-[#e3b04b]"
+                                            className="h-4 w-4 accent-[#1151d3]"
                                             checked={m.transmitida}
                                             onChange={(e) => atualizarMissa(l.k, m.k, { transmitida: e.target.checked })}
                                           />
-                                          <Radio className="h-4 w-4 text-pink-300" /> Transmitida
+                                          <Radio className="h-4 w-4 text-pink-600" /> Transmitida
                                         </label>
                                         <button
                                           type="button"
-                                          className="ml-auto rounded-lg p-2 text-slate-400 hover:bg-white/5 hover:text-red-300"
+                                          className="ml-auto rounded-lg p-2 text-slate-500 hover:bg-slate-100 hover:text-red-600"
                                           onClick={() => atualizarLocal(l.k, (x) => ({ ...x, missas: x.missas.filter((y) => y.k !== m.k) }))}
                                           aria-label="Remover horário"
                                         >
@@ -426,7 +426,7 @@ export default function FormCadastro({ paroquias, capelasSemVinculo }: { paroqui
                     {l.local_id === null && (
                       <button
                         type="button"
-                        className="text-sm text-red-300 hover:underline"
+                        className="text-sm text-red-600 hover:underline"
                         onClick={() => setLocais((ls) => ls.filter((x) => x.k !== l.k))}
                       >
                         Remover este local
@@ -463,27 +463,27 @@ export default function FormCadastro({ paroquias, capelasSemVinculo }: { paroqui
           {/* 3. Responsável */}
           <section className="vidro space-y-4 rounded-2xl p-5 sm:p-6">
             <h2 className="flex items-center gap-2 font-serif text-xl">
-              <span className="grid h-7 w-7 place-items-center rounded-full bg-ouro-500 text-sm font-bold text-noite-950">3</span>
+              <span className="grid h-7 w-7 place-items-center rounded-full bg-azul-500 text-sm font-bold text-white">3</span>
               Quem está enviando
             </h2>
             <div className="grid gap-4 sm:grid-cols-2">
               <label className="block">
-                <span className="mb-1 block text-xs font-medium text-slate-400">Nome do responsável *</span>
+                <span className="mb-1 block text-xs font-medium text-slate-500">Nome do responsável *</span>
                 <input className="campo" required minLength={3} maxLength={120} value={responsavel} onChange={(e) => setResponsavel(e.target.value)} />
               </label>
               <label className="block">
-                <span className="mb-1 block text-xs font-medium text-slate-400">Telefone/WhatsApp ou e-mail *</span>
+                <span className="mb-1 block text-xs font-medium text-slate-500">Telefone/WhatsApp ou e-mail *</span>
                 <input className="campo" required minLength={8} maxLength={120} value={contato} onChange={(e) => setContato(e.target.value)} />
               </label>
             </div>
             <label className="block">
-              <span className="mb-1 block text-xs font-medium text-slate-400">Observações gerais (não aparecem no site)</span>
+              <span className="mb-1 block text-xs font-medium text-slate-500">Observações gerais (não aparecem no site)</span>
               <textarea className="campo min-h-24" maxLength={1500} value={obsGeral} onChange={(e) => setObsGeral(e.target.value)} />
             </label>
             {/* campo invisível: pessoas não veem, robôs preenchem */}
             <input type="text" name="site" tabIndex={-1} autoComplete="off" className="hidden" value={site} onChange={(e) => setSite(e.target.value)} aria-hidden="true" />
 
-            {erro && <p className="rounded-xl border border-red-400/30 bg-red-500/10 p-3 text-sm text-red-200">{erro}</p>}
+            {erro && <p className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700">{erro}</p>}
             <button type="submit" className="btn btn-ouro w-full py-3 text-base" disabled={enviando}>
               {enviando ? <Loader2 className="h-5 w-5 animate-spin" /> : <Check className="h-5 w-5" />} Enviar horários
             </button>

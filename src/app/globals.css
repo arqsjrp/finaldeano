@@ -1,19 +1,34 @@
 @import 'tailwindcss';
 
+/* Identidade visual da Arquidiocese de São José do Rio Preto (arquidiocesesjrp.org.br):
+   creme do banner, azul do site, azul-marinho, vinho e o dourado do brasão. */
 @theme {
-  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
-  --font-serif: var(--font-fraunces), ui-serif, Georgia, serif;
+  --font-sans: var(--font-roboto), ui-sans-serif, system-ui, sans-serif;
+  --font-serif: var(--font-cinzel), ui-serif, Georgia, serif;
 
-  --color-noite-950: #060d1f;
-  --color-noite-900: #0b1630;
-  --color-noite-800: #12224a;
-  --color-noite-700: #1b3166;
-  --color-ouro-300: #f6dc96;
-  --color-ouro-400: #efc865;
-  --color-ouro-500: #e3b04b;
-  --color-ouro-600: #c48f2c;
-  --color-vinho-500: #c0392b;
-  --color-vinho-600: #9e2a22;
+  --color-azul-50: #eef3fd;
+  --color-azul-100: #dbe5fb;
+  --color-azul-200: #b7cbf6;
+  --color-azul-300: #8aa9ee;
+  --color-azul-500: #1151d3;
+  --color-azul-600: #0e46b8;
+  --color-azul-700: #0c3a96;
+  --color-azul-800: #142f6e;
+  --color-azul-900: #202f5b;
+
+  --color-vinho-50: #fbeeee;
+  --color-vinho-200: #efc2c4;
+  --color-vinho-500: #b3202a;
+  --color-vinho-600: #8e1b1f;
+
+  --color-dourado-300: #f3d77a;
+  --color-dourado-400: #e8b923;
+  --color-dourado-500: #c9971a;
+
+  --color-creme-50: #fbf9f2;
+  --color-creme-100: #f3eedb;
+  --color-creme-200: #e8e0c2;
+
   --color-pinho-500: #1f7a55;
   --color-pinho-600: #17603f;
 }
@@ -23,22 +38,19 @@ html {
 }
 
 body {
-  @apply bg-noite-950 text-slate-100 antialiased;
+  @apply bg-creme-50 text-slate-800 antialiased;
 }
 
-/* Céu estrelado discreto no topo */
-.ceu {
+/* Faixa do título: o mesmo degradê azul → vinho do banner oficial */
+.faixa {
   background:
-    radial-gradient(1200px 500px at 70% -10%, rgba(227, 176, 75, 0.22), transparent 60%),
-    radial-gradient(900px 400px at 10% 0%, rgba(27, 49, 102, 0.9), transparent 70%),
-    linear-gradient(180deg, #0b1630 0%, #060d1f 100%);
+    radial-gradient(700px 300px at 85% 0%, rgba(232, 185, 35, 0.18), transparent 60%),
+    linear-gradient(100deg, #142f6e 0%, #1b3f9a 45%, #4a2a66 75%, #8e1b1f 100%);
 }
-.ceu-ano-novo {
+.faixa-ano-novo {
   background:
-    radial-gradient(900px 420px at 80% -10%, rgba(236, 72, 153, 0.22), transparent 60%),
-    radial-gradient(900px 420px at 20% -10%, rgba(56, 189, 248, 0.22), transparent 60%),
-    radial-gradient(700px 300px at 50% 10%, rgba(227, 176, 75, 0.2), transparent 70%),
-    linear-gradient(180deg, #0b1630 0%, #060d1f 100%);
+    radial-gradient(700px 300px at 85% 0%, rgba(232, 185, 35, 0.25), transparent 60%),
+    linear-gradient(100deg, #0f2456 0%, #142f6e 40%, #1151d3 100%);
 }
 
 .estrelas {
@@ -48,80 +60,69 @@ body {
   background-image:
     radial-gradient(1.5px 1.5px at 20px 30px, #fff, transparent),
     radial-gradient(1px 1px at 120px 80px, #fff, transparent),
-    radial-gradient(1.5px 1.5px at 200px 20px, #f6dc96, transparent),
+    radial-gradient(1.5px 1.5px at 200px 20px, #f3d77a, transparent),
     radial-gradient(1px 1px at 280px 120px, #fff, transparent),
     radial-gradient(1px 1px at 340px 60px, #fff, transparent);
   background-size: 360px 160px;
-  opacity: 0.45;
+  opacity: 0.35;
   animation: cintilar 6s ease-in-out infinite alternate;
 }
 @keyframes cintilar {
-  from { opacity: 0.25; }
-  to { opacity: 0.6; }
+  from { opacity: 0.2; }
+  to { opacity: 0.5; }
 }
 
-.vidro {
-  @apply bg-white/[0.04] border border-white/10 backdrop-blur-md;
+/* Banner oficial: lados preenchidos com as cores das pontas da imagem em telas largas */
+.banner {
+  background: linear-gradient(90deg, #f1ecd2 50%, #8a1c22 50%);
 }
 
-.campo {
-  @apply w-full rounded-xl border border-white/10 bg-noite-900/80 px-3 py-2.5 text-sm text-slate-100 placeholder:text-slate-500 outline-none transition focus:border-ouro-500/70 focus:ring-2 focus:ring-ouro-500/20;
-}
-select.campo {
-  @apply appearance-none pr-9;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23cbd5e1' stroke-width='2'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
-  background-repeat: no-repeat;
-  background-position: right 0.7rem center;
-}
-select.campo option {
-  @apply bg-noite-900;
+/* Componentes ficam na camada "components" para que classes utilitárias (ex.: pl-9) possam sobrescrevê-los */
+@layer components {
+  .vidro {
+    @apply rounded-2xl border border-slate-200 bg-white shadow-sm;
+  }
+
+  .campo {
+    @apply w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 outline-none transition focus:border-azul-500 focus:ring-2 focus:ring-azul-100;
+  }
+  select.campo {
+    @apply appearance-none pr-9;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2364748b' stroke-width='2'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 0.7rem center;
+  }
+
+  .chip {
+    @apply inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-sm transition;
+  }
+  .chip-on {
+    @apply border-azul-500 bg-azul-500 font-semibold text-white;
+  }
+  .chip-off {
+    @apply border-slate-300 bg-white text-slate-700 hover:border-azul-300 hover:text-azul-700;
+  }
+
+  .btn {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition disabled:cursor-not-allowed disabled:opacity-50;
+  }
+  .btn-ouro {
+    @apply bg-azul-500 text-white hover:bg-azul-600;
+  }
+  .btn-sec {
+    @apply border border-slate-300 bg-white text-slate-800 hover:bg-slate-50;
+  }
 }
 
-.chip {
-  @apply inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-sm transition;
-}
-.chip-on {
-  @apply border-ouro-500 bg-ouro-500 text-noite-950 font-semibold;
-}
-.chip-off {
-  @apply border-white/15 bg-white/5 text-slate-200 hover:border-white/30;
-}
-
-.btn {
-  @apply inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition disabled:cursor-not-allowed disabled:opacity-50;
-}
-.btn-ouro {
-  @apply bg-ouro-500 text-noite-950 hover:bg-ouro-400;
-}
-.btn-sec {
-  @apply border border-white/15 bg-white/5 text-slate-100 hover:bg-white/10;
-}
-
-/* Leaflet no tema escuro */
+/* Leaflet */
 .leaflet-container {
-  @apply bg-noite-900 font-sans;
-}
-.leaflet-popup-content-wrapper,
-.leaflet-popup-tip {
-  @apply bg-noite-900 text-slate-100 shadow-2xl;
+  @apply bg-creme-100 font-sans;
 }
 .leaflet-popup-content-wrapper {
-  @apply rounded-2xl border border-white/10;
+  @apply rounded-2xl border border-slate-200 shadow-xl;
 }
 .leaflet-popup-content {
   margin: 14px 16px;
-}
-.leaflet-container a.leaflet-popup-close-button {
-  @apply text-slate-400;
-}
-.leaflet-control-zoom a {
-  @apply !bg-noite-900 !text-slate-100 !border-white/10;
-}
-.leaflet-control-attribution {
-  @apply !bg-noite-950/70 !text-slate-400;
-}
-.leaflet-control-attribution a {
-  @apply !text-slate-300;
 }
 .pino {
   display: grid;
@@ -130,31 +131,28 @@ select.campo option {
   height: 34px;
   border-radius: 50% 50% 50% 0;
   transform: rotate(-45deg);
-  background: linear-gradient(135deg, #f6dc96, #c48f2c);
-  border: 2px solid #060d1f;
-  box-shadow: 0 6px 14px rgba(0, 0, 0, 0.45);
+  background: linear-gradient(135deg, #1151d3, #142f6e);
+  border: 2px solid #fff;
+  box-shadow: 0 6px 14px rgba(20, 47, 110, 0.35);
 }
 .pino > span {
   transform: rotate(45deg);
   font-size: 15px;
   line-height: 1;
+  color: #fff;
 }
 .pino-capela {
-  background: linear-gradient(135deg, #e2e8f0, #94a3b8);
-}
-.pino-ativo {
-  outline: 3px solid rgba(246, 220, 150, 0.6);
-  outline-offset: 2px;
+  background: linear-gradient(135deg, #b3202a, #8e1b1f);
 }
 .marker-cluster-small,
 .marker-cluster-medium,
 .marker-cluster-large {
-  background-color: rgba(227, 176, 75, 0.35) !important;
+  background-color: rgba(17, 81, 211, 0.25) !important;
 }
 .marker-cluster-small div,
 .marker-cluster-medium div,
 .marker-cluster-large div {
-  background-color: rgba(227, 176, 75, 0.9) !important;
-  color: #060d1f !important;
+  background-color: #1151d3 !important;
+  color: #fff !important;
   font-weight: 700;
 }

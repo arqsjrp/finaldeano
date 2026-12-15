@@ -32,17 +32,17 @@ function popupHtml(p: PontoMapa): string {
   const hs = p.horarios
     .map(
       (h) =>
-        `<span style="display:inline-block;margin:2px 4px 2px 0;padding:2px 8px;border-radius:8px;background:rgba(227,176,75,.15);color:#f6dc96;font-weight:600;font-size:12px">${escaparHtml(h.rotulo)}${h.transmitida ? ' 📡' : ''}</span>`,
+        `<span style="display:inline-block;margin:2px 4px 2px 0;padding:2px 8px;border-radius:8px;background:#eef3fd;color:#0c3a96;border:1px solid #b7cbf6;font-weight:600;font-size:12px">${escaparHtml(h.rotulo)}${h.transmitida ? ' 📡' : ''}</span>`,
     )
     .join('');
-  return `<div style="min-width:200px">
-    <div style="font-size:11px;color:#94a3b8;text-transform:uppercase;letter-spacing:.08em">${p.tipo === 'paroquia' ? 'Paróquia' : 'Capela'}</div>
-    <div style="font-weight:700;font-size:15px;margin:2px 0">${escaparHtml(p.nome)}</div>
-    <div style="font-size:12px;color:#94a3b8;margin-bottom:6px">${escaparHtml(p.subtitulo)}</div>
+  return `<div style="min-width:200px;font-family:inherit">
+    <div style="font-size:11px;color:${p.tipo === 'paroquia' ? '#1151d3' : '#8e1b1f'};font-weight:600;text-transform:uppercase;letter-spacing:.08em">${p.tipo === 'paroquia' ? 'Paróquia' : 'Capela'}</div>
+    <div style="font-weight:700;font-size:15px;margin:2px 0;color:#202f5b">${escaparHtml(p.nome)}</div>
+    <div style="font-size:12px;color:#64748b;margin-bottom:6px">${escaparHtml(p.subtitulo)}</div>
     <div>${hs}</div>
-    <div style="margin-top:8px;display:flex;gap:8px">
-      <a href="${escaparHtml(p.comoChegar)}" target="_blank" rel="noopener noreferrer" style="color:#efc865;font-weight:600;font-size:13px">Como chegar →</a>
-      <a href="#local-${p.id}" data-ver-lista="${p.id}" style="color:#cbd5e1;font-size:13px">Ver detalhes</a>
+    <div style="margin-top:8px;display:flex;gap:10px">
+      <a href="${escaparHtml(p.comoChegar)}" target="_blank" rel="noopener noreferrer" style="color:#1151d3;font-weight:600;font-size:13px">Como chegar →</a>
+      <a href="#local-${p.id}" data-ver-lista="${p.id}" style="color:#475569;font-size:13px">Ver detalhes</a>
     </div>
   </div>`;
 }
@@ -68,7 +68,7 @@ export default function Mapa({ pontos, selecionado, onSelecionar, posicao, visiv
       if (cancelado || !divRef.current || mapaRef.current) return;
       LRef.current = L;
       const mapa = L.map(divRef.current, { zoomControl: true, scrollWheelZoom: true }).setView(CENTRO, 11);
-      L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
+      L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', {
         maxZoom: 19,
         subdomains: 'abcd',
         attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/">CARTO</a>',

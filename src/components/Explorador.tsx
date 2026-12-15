@@ -10,7 +10,7 @@ import type { PontoMapa } from './Mapa';
 
 const Mapa = dynamic(() => import('./Mapa'), {
   ssr: false,
-  loading: () => <div className="grid h-full place-items-center text-sm text-slate-400">Carregando mapa…</div>,
+  loading: () => <div className="grid h-full place-items-center text-sm text-slate-500">Carregando mapa…</div>,
 });
 
 type Periodo = 'todos' | 'manha' | 'tarde' | 'noite';
@@ -162,9 +162,9 @@ export default function Explorador({ horarios, evento }: { horarios: HorarioPubl
   if (!horarios.length) {
     return (
       <div className="mx-auto max-w-3xl px-4 py-20 text-center">
-        <Church className="mx-auto h-10 w-10 text-ouro-400" />
-        <h2 className="mt-4 font-serif text-2xl">Os horários estão sendo cadastrados</h2>
-        <p className="mt-2 text-slate-400">Volte em breve para conferir as celebrações das paróquias e capelas.</p>
+        <Church className="mx-auto h-10 w-10 text-azul-500" />
+        <h2 className="mt-4 font-serif text-2xl text-azul-900">Os horários estão sendo cadastrados</h2>
+        <p className="mt-2 text-slate-500">Volte em breve para conferir as celebrações das paróquias e capelas.</p>
       </div>
     );
   }
@@ -175,7 +175,7 @@ export default function Explorador({ horarios, evento }: { horarios: HorarioPubl
       <div className="vidro sticky top-2 z-[500] -mt-6 rounded-2xl p-3 shadow-2xl sm:p-4">
         <div className="flex flex-col gap-3 lg:flex-row">
           <label className="relative flex-1">
-            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500" />
             <input
               className="campo pl-9"
               placeholder="Buscar paróquia, capela, bairro ou cidade"
@@ -234,7 +234,7 @@ export default function Explorador({ horarios, evento }: { horarios: HorarioPubl
               <X className="h-4 w-4" /> Limpar
             </button>
           )}
-          <span className="ml-auto text-sm text-slate-400">
+          <span className="ml-auto text-sm text-slate-500">
             {grupos.length} {grupos.length === 1 ? 'local' : 'locais'} · {totalCelebracoes}{' '}
             {totalCelebracoes === 1 ? 'celebração' : 'celebrações'}
           </span>
@@ -245,7 +245,7 @@ export default function Explorador({ horarios, evento }: { horarios: HorarioPubl
       <div className="mt-6 grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
         <div className={`${aba === 'lista' ? 'block' : 'hidden'} space-y-4 lg:block`}>
           {grupos.length === 0 && (
-            <div className="vidro rounded-2xl p-8 text-center text-slate-400">
+            <div className="vidro rounded-2xl p-8 text-center text-slate-500">
               Nenhuma celebração encontrada com esses filtros.
               <button className="btn btn-sec mt-4" onClick={limpar}>
                 Limpar filtros
@@ -272,10 +272,10 @@ export default function Explorador({ horarios, evento }: { horarios: HorarioPubl
       {/* Alternador lista/mapa no celular */}
       <div className="fixed inset-x-0 bottom-4 z-[600] flex justify-center lg:hidden">
         <div className="vidro flex rounded-full p-1 shadow-2xl">
-          <button className={`chip border-0 ${aba === 'lista' ? 'chip-on' : 'text-slate-200'}`} onClick={() => setAba('lista')}>
+          <button className={`chip border-0 ${aba === 'lista' ? 'chip-on' : 'text-slate-800'}`} onClick={() => setAba('lista')}>
             <List className="h-4 w-4" /> Lista
           </button>
-          <button className={`chip border-0 ${aba === 'mapa' ? 'chip-on' : 'text-slate-200'}`} onClick={() => setAba('mapa')}>
+          <button className={`chip border-0 ${aba === 'mapa' ? 'chip-on' : 'text-slate-800'}`} onClick={() => setAba('mapa')}>
             <MapPin className="h-4 w-4" /> Mapa
           </button>
         </div>
@@ -308,24 +308,24 @@ function Cartao({ grupo, evento, ativo, onVerNoMapa }: { grupo: Grupo; evento: E
   return (
     <article
       id={`local-${local.id}`}
-      className={`vidro rounded-2xl p-5 transition ${ativo ? 'border-ouro-500/60 ring-2 ring-ouro-500/30' : 'hover:border-white/20'}`}
+      className={`vidro rounded-2xl p-5 transition ${ativo ? 'border-azul-500 ring-2 ring-azul-100' : 'hover:border-slate-300'}`}
     >
       <div className="flex flex-wrap items-center gap-2 text-xs">
         <span
-          className={`rounded-full px-2.5 py-0.5 font-semibold ${local.tipo === 'paroquia' ? 'bg-ouro-500/15 text-ouro-300' : 'bg-slate-400/15 text-slate-300'}`}
+          className={`rounded-full px-2.5 py-0.5 font-semibold ${local.tipo === 'paroquia' ? 'bg-azul-50 text-azul-700' : 'bg-vinho-50 text-vinho-600'}`}
         >
           {local.tipo === 'paroquia' ? 'Paróquia' : 'Capela'}
         </span>
-        <span className="text-slate-400">
+        <span className="text-slate-500">
           {local.cidade}
           {local.forania && ` · Forania ${local.forania}`}
         </span>
-        {distancia !== null && <span className="ml-auto text-ouro-300">{distancia < 1 ? `${Math.round(distancia * 1000)} m` : `${distancia.toFixed(1)} km`}</span>}
+        {distancia !== null && <span className="ml-auto text-azul-700">{distancia < 1 ? `${Math.round(distancia * 1000)} m` : `${distancia.toFixed(1)} km`}</span>}
       </div>
-      <h3 className="mt-2 font-serif text-xl font-semibold leading-snug">{local.nome}</h3>
-      {local.tipo === 'capela' && <p className="text-sm text-slate-400">{paroquia.nome}</p>}
+      <h3 className="mt-2 text-lg font-bold leading-snug text-azul-900">{local.nome}</h3>
+      {local.tipo === 'capela' && <p className="text-sm text-slate-500">{paroquia.nome}</p>}
       {local.endereco && (
-        <p className="mt-2 flex gap-2 text-sm text-slate-300">
+        <p className="mt-2 flex gap-2 text-sm text-slate-600">
           <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-slate-500" />
           {local.endereco}
         </p>
@@ -334,19 +334,19 @@ function Cartao({ grupo, evento, ativo, onVerNoMapa }: { grupo: Grupo; evento: E
       <div className="mt-4 space-y-3">
         {porDia.map(({ d, hs }) => (
           <div key={d}>
-            <p className="text-xs font-medium uppercase tracking-wider text-slate-400">
+            <p className="text-xs font-medium uppercase tracking-wider text-slate-500">
               {NOME_DIA[evento][d]} · {dataCurta(evento, d)}
             </p>
             <div className="mt-1.5 flex flex-wrap gap-2">
               {hs.map((h) => (
                 <span
                   key={h.id}
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-ouro-500/30 bg-ouro-500/10 px-3 py-1.5 font-semibold text-ouro-300"
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-azul-200 bg-azul-50 px-3 py-1.5 font-semibold text-azul-700"
                   title={h.transmitida ? 'Missa transmitida' : undefined}
                 >
                   <Clock className="h-3.5 w-3.5" />
                   {formatarHora(h.hora)}
-                  {h.transmitida && <Radio className="h-3.5 w-3.5 text-pink-300" />}
+                  {h.transmitida && <Radio className="h-3.5 w-3.5 text-pink-600" />}
                 </span>
               ))}
             </div>
@@ -355,10 +355,10 @@ function Cartao({ grupo, evento, ativo, onVerNoMapa }: { grupo: Grupo; evento: E
       </div>
 
       {obs.length > 0 && (
-        <ul className="mt-4 space-y-1 rounded-xl bg-white/[0.03] p-3 text-sm text-slate-300">
+        <ul className="mt-4 space-y-1 rounded-xl bg-slate-50 p-3 text-sm text-slate-600">
           {obs.map((h) => (
             <li key={h.id}>
-              <span className="font-semibold text-slate-200">{formatarHora(h.hora)}:</span> {h.observacao}
+              <span className="font-semibold text-slate-800">{formatarHora(h.hora)}:</span> {h.observacao}
             </li>
           ))}
         </ul>
@@ -375,7 +375,7 @@ function Cartao({ grupo, evento, ativo, onVerNoMapa }: { grupo: Grupo; evento: E
         )}
         {[...new Set(transmissoes)].map((url) => (
           <a key={url} className="btn btn-sec" href={url} target="_blank" rel="noopener noreferrer">
-            <Radio className="h-4 w-4 text-pink-300" /> Assistir
+            <Radio className="h-4 w-4 text-pink-600" /> Assistir
           </a>
         ))}
         <button className="btn btn-sec" onClick={compartilhar} aria-label="Compartilhar">
